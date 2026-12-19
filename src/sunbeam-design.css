@@ -332,22 +332,6 @@
 .sb-reader-day .sb-book-page:not(.is-endpaper) { background-image:radial-gradient(ellipse at center,#fffcf6aa,transparent),repeating-linear-gradient(12deg,#8f632307 0 1px,transparent 1px 5px); }
 .sb-reader-day .sb-book-page h2 { font:700 clamp(19px,1.6vw,24px)/1.22 "Sunbeam Fraunces",serif; color:var(--accent,#254936); }
 .sb-book-page [data-page-prose] { font-family:"Sunbeam Nunito",sans-serif; }
-.portal,.theme-quick { font-family:"Sunbeam Nunito",sans-serif; color:#254936; }
-.portal-head,.portal-tabs,.portal-overview,.portal-settings,.theme-panel { display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
-.portal-head { justify-content:space-between; padding:26px; background:linear-gradient(110deg,#f9eac7,#fffaf0 60%,#e1eddb); border:1px solid #eadab6; border-radius:24px; }
-.portal h1,.portal h2,.theme-panel h2 { font:700 22px/1.25 "Sunbeam Fraunces",serif; color:#234836; overflow-wrap:anywhere; }
-.portal h1 { font-size:clamp(28px,3vw,38px); }
-.portal-tabs { gap:5px; padding:6px; background:#eeeadd; border-radius:18px; }
-.portal-tabs button,.portal-action,.theme-quick summary { cursor:pointer; border-radius:13px; padding:12px 14px; font-weight:700; font-size:14px; }
-.portal-tabs button { flex:auto; }
-.portal-tabs button:hover { background:#fff9e9; }
-.portal-tabs [aria-pressed=true],.portal-tabs [aria-pressed=true]:hover,.portal-action { background:#26563f; color:white; }
-.portal-overview,.portal-settings,.theme-panel { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); align-items:start; gap:22px; }
-.portal-settings { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.portal .bg-white.rounded-2xl,.portal-preview,.theme-panel { border:1px solid #e6decb; box-shadow:0 4px 0 #7046190b,0 10px 24px #70461906; border-radius:21px; }
-.portal-preview,.theme-panel { padding:24px; background:#fffefa; }
-.portal-preview button { text-align:left; cursor:pointer; width:100%; font-weight:bold; }
-.portal-preview span { display:block; aspect-ratio:2.4; background-size:cover; background-position:center; border-radius:15px; margin:14px 0; }
 .theme-quick { max-width:1380px; padding:10px 16px 0; margin:auto; }
 .theme-quick summary { width:fit-content; margin-left:auto; background:white; color:var(--accent); }
 .theme-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
@@ -360,14 +344,17 @@
 @media(max-width:860px) {
   [data-world] .sb-hero-panel { background:var(--tint); }
   [data-world] .sb-hero-book { aspect-ratio:2.25; }
-  .portal-overview,.portal-settings,.theme-panel { grid-template-columns:minmax(0,1fr); }
   .theme-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .portal [aria-label="Progress report summary"]>div { padding:14px; gap:6px; align-items:start; flex-direction:column; }
-  .portal .p-6,.portal-head,.theme-panel { padding:16px; }
-  .portal .flex.justify-between { flex-wrap:wrap; }
-  .portal input,.portal select { max-width:100%; }
 }
 .sb-book img[data-scene] { object-fit:contain; background:var(--sb-paper,#fbf7ee); }
 .sb-book-page [data-scene-slot] { display:grid; place-items:center; overflow:hidden; }
 .sb-book-page [data-scene-slot] img { min-height:0; }
 [data-world].sb-parchment-page::before { opacity:.23; }
+.theme-quick { font-family:"Sunbeam Nunito",sans-serif; color:#254936; }
+.theme-panel { background:#fffefa; border-radius:20px; padding:20px; display:grid; grid-template-columns:1.65fr 1fr; gap:22px; }
+.theme-panel h2 { font:700 22px "Sunbeam Fraunces",serif; }
+@media(max-width:860px) { .theme-panel { grid-template-columns:1fr; } }
+.sbp-theme-name { font-size:clamp(14px,1.1vw,18px); padding:10px; gap:6px; overflow-wrap:anywhere; }
+.sbp-theme-pill { margin:0 6px 10px; font-size:12px; }
+.portal-action,.theme-quick summary { cursor:pointer; border-radius:13px; padding:12px 14px; font-weight:700; font-size:14px; }
+.portal-action { background:var(--accent,#26563f); color:white; }

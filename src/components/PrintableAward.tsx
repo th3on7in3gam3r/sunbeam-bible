@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Award, Download, Printer, Star } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { BIBLE_STORIES } from '../data/stories';
 import { FamilyState } from '../types/bible';
+import certificateArt from '../assets/parent/certificate.webp';
 
 const AWARD_TITLES = [
   'Bright Bible Explorer',
@@ -15,248 +16,195 @@ interface PrintableAwardProps {
   family: FamilyState;
 }
 
+const W = 1524; // 3× the artwork, so the PNG is sharp
+const H = 765;
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
 export function PrintableAward({ family }: PrintableAwardProps) {
   const [awardTitle, setAwardTitle] = useState(AWARD_TITLES[0]);
-  const [parentNote, setParentNote] = useState('We are so proud of your kind heart and love for learning!');
+  const [parentNote, setParentNote] = useState('You’re growing in God’s Word! Keep exploring His amazing story!');
 
   const childName = family.controls.childName;
-  const completedStories = BIBLE_STORIES.filter(
-    (s) => family.storyProgress[s.id]?.completed
-  ).length;
+  const completedStories = BIBLE_STORIES.filter((s) => family.storyProgress[s.id]?.completed).length;
   const versesSolved = new Set(family.completedVerseIds).size;
-  const dateLabel = new Date().toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const dateLabel = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const stats = [
+    { value: completedStories, label: 'stories' },
+    { value: family.totalStars, label: 'stars' },
+    { value: versesSolved, label: 'verses' },
+  ];
 
-  const handleDownloadPng = () => {
+  const handleDownloadPng = async () => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 850;
+    canvas.width = W;
+    canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
-    // Cream certificate background
-    ctx.fillStyle = '#FFFDF5';
-    ctx.fillRect(0, 0, 1200, 850);
-
-    // Outer & inner golden borders
-    ctx.strokeStyle = '#0EA5E9';
-    ctx.lineWidth = 18;
-    ctx.strokeRect(28, 28, 1144, 794);
-    ctx.strokeStyle = '#F59E0B';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(56, 56, 1088, 738);
-
-    // Corner stars
-    const drawStar = (cx: number, cy: number, outer: number, inner: number, fill: string) => {
-      ctx.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-        const r = i % 2 === 0 ? outer : inner;
-        const x = cx + Math.cos(angle) * r;
-        const y = cy + Math.sin(angle) * r;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.fill();
-    };
-
-    drawStar(112, 112, 26, 12, '#FBBF24');
-    drawStar(1088, 112, 26, 12, '#FBBF24');
-    drawStar(112, 738, 26, 12, '#FBBF24');
-    drawStar(1088, 738, 26, 12, '#FBBF24');
-    drawStar(600, 152, 46, 21, '#F59E0B');
-
+    try {
+      await document.fonts?.ready;
+    } catch {
+      /* fonts are a nicety */
+    }
+    const bg = await loadImage(certificateArt);
+    ctx.drawImage(bg, 0, 0, W, H);
+    const serif = '"Sunbeam Fraunces", Georgia, serif';
+    const sans = '"Sunbeam Nunito", system-ui, sans-serif';
+    const ink = '#173d2b';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#0284C7';
-    ctx.font = 'bold 26px system-ui, sans-serif';
-    ctx.fillText('SUNBEAM BIBLE · STAR AWARD CERTIFICATE', 600, 232);
+    ctx.textBaseline = 'alphabetic';
 
-    ctx.fillStyle = '#0F172A';
-    ctx.font = 'bold 58px system-ui, sans-serif';
-    ctx.fillText(awardTitle, 600, 308);
+    ctx.fillStyle = ink;
+    ctx.font = `700 92px ${serif}`;
+    ctx.fillText(awardTitle, W / 2, 205, W * 0.66);
 
-    ctx.fillStyle = '#64748B';
-    ctx.font = '24px system-ui, sans-serif';
-    ctx.fillText('Proudly presented to', 600, 368);
+    ctx.fillStyle = '#3c4a3f';
+    ctx.font = `italic 44px ${serif}`;
+    ctx.fillText('Presented to', W / 2, 262);
 
-    ctx.fillStyle = '#D97706';
-    ctx.font = 'bold 68px system-ui, sans-serif';
-    ctx.fillText(childName, 600, 452);
+    // ribbon
+    const rw = Math.min(W * 0.56, Math.max(W * 0.34, ctx.measureText(childName).width + 300));
+    const rx = W / 2 - rw / 2;
+    const ry = 290;
+    const rh = 92;
+    const grad = ctx.createLinearGradient(0, ry, 0, ry + rh);
+    grad.addColorStop(0, '#fae7b3');
+    grad.addColorStop(1, '#f1cf7c');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + rw, ry);
+    ctx.lineTo(rx + rw - 30, ry + rh / 2);
+    ctx.lineTo(rx + rw, ry + rh);
+    ctx.lineTo(rx, ry + rh);
+    ctx.lineTo(rx + 30, ry + rh / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = ink;
+    ctx.font = `700 70px ${serif}`;
+    ctx.fillText(childName, W / 2, ry + 68, rw - 110);
 
-    // Achievement row
-    const stats = [
-      { label: 'STORIES READ', value: `${completedStories}/${BIBLE_STORIES.length}` },
-      { label: 'STARS EARNED', value: String(family.totalStars) },
-      { label: 'VERSES SOLVED', value: String(versesSolved) },
-    ];
-    stats.forEach((st, idx) => {
-      const bx = 250 + idx * 350;
-      ctx.fillStyle = '#F0F9FF';
-      ctx.fillRect(bx - 120, 502, 240, 102);
-      ctx.strokeStyle = '#BAE6FD';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(bx - 120, 502, 240, 102);
-      ctx.fillStyle = '#0F172A';
-      ctx.font = 'bold 38px system-ui, sans-serif';
-      ctx.fillText(st.value, bx, 554);
-      ctx.fillStyle = '#0369A1';
-      ctx.font = 'bold 16px system-ui, sans-serif';
-      ctx.fillText(st.label, bx, 584);
+    stats.forEach((st, i) => {
+      const x = W / 2 + (i - 1) * 200;
+      ctx.fillStyle = ink;
+      ctx.font = `800 60px ${sans}`;
+      ctx.fillText(String(st.value), x, 462);
+      ctx.fillStyle = '#3c4a3f';
+      ctx.font = `34px ${sans}`;
+      ctx.fillText(st.label, x, 502);
+      if (i < 2) {
+        ctx.strokeStyle = '#b98d3f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x + 100, 420);
+        ctx.lineTo(x + 100, 510);
+        ctx.stroke();
+      }
     });
 
-    // Parent encouragement note
-    ctx.fillStyle = '#334155';
-    ctx.font = 'italic 26px system-ui, sans-serif';
-    ctx.fillText(`"${parentNote.slice(0, 82)}"`, 600, 668);
+    if (parentNote.trim()) {
+      ctx.fillStyle = '#4b5a4e';
+      ctx.font = `italic 32px ${serif}`;
+      ctx.fillText(`“${parentNote.trim().slice(0, 90)}”`, W / 2, 556, W * 0.7);
+    }
 
-    // Date & signature line
-    ctx.strokeStyle = '#94A3B8';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#6d6a5c';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(220, 742);
-    ctx.lineTo(500, 742);
-    ctx.moveTo(700, 742);
-    ctx.lineTo(980, 742);
+    ctx.moveTo(W * 0.11, H * 0.86);
+    ctx.lineTo(W * 0.32, H * 0.86);
+    ctx.moveTo(W * 0.68, H * 0.86);
+    ctx.lineTo(W * 0.89, H * 0.86);
     ctx.stroke();
+    ctx.fillStyle = '#4b5a4e';
+    ctx.font = `italic 28px ${serif}`;
+    ctx.fillText('Parent Signature', W * 0.215, H * 0.86 + 36);
+    ctx.fillText(dateLabel, W * 0.785, H * 0.86 + 36);
 
-    ctx.fillStyle = '#64748B';
-    ctx.font = '20px system-ui, sans-serif';
-    ctx.fillText(dateLabel, 360, 772);
-    ctx.fillText('With love from your family', 840, 772);
-
-    const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
-    a.href = url;
+    a.href = canvas.toDataURL('image/png');
     a.download = `sunbeam-award-${childName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
     a.click();
   };
 
-  return (
-    <section className="space-y-4">
-      {/* Editor Controls (hidden on print) */}
-      <div className="no-print bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-lg font-bold text-slate-900 inline-flex items-center gap-2">
-              <Award className="w-5 h-5 text-amber-500" />
-              Printable Star Award Certificate
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Customize a joyful reading award to print for the fridge or save as an image.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadPng}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs sm:text-sm font-semibold hover:bg-sky-100 transition-colors cursor-pointer min-h-[40px]"
-            >
-              <Download className="w-4 h-4" />
-              Download PNG
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold hover:bg-amber-400 transition-colors cursor-pointer min-h-[40px]"
-            >
-              <Printer className="w-4 h-4" />
-              Print Award
-            </button>
-          </div>
-        </div>
+  const handlePrint = () => {
+    document.body.classList.add('sb-print-award');
+    const done = () => {
+      document.body.classList.remove('sb-print-award');
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    window.print();
+    window.setTimeout(done, 1500);
+  };
 
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="space-y-1 text-xs font-semibold text-slate-700">
-            <span>Award Title</span>
-            <select
-              value={awardTitle}
-              onChange={(e) => setAwardTitle(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-2 focus:outline-sky-500"
-            >
-              {AWARD_TITLES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-xs font-semibold text-slate-700">
-            <span>Parent Encouragement Note</span>
-            <input
-              type="text"
-              maxLength={82}
-              value={parentNote}
-              onChange={(e) => setParentNote(e.target.value)}
-              placeholder="Write a proud note..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-2 focus:outline-sky-500"
-            />
-          </label>
-        </div>
+  return (
+    <section className="sbp-card" aria-label="Star Award Certificate">
+      <div className="sbp-card-title">
+        <h2>Star Award Certificate</h2>
       </div>
 
-      {/* Live Printable Certificate Frame */}
-      <div className="print-coloring-sheet rounded-3xl border-[6px] border-sky-500 bg-[#FFFDF5] p-3 sm:p-5 shadow-md">
-        <div className="rounded-2xl border-[3px] border-amber-400 px-5 sm:px-10 py-8 sm:py-10 text-center space-y-5 relative">
-          <div className="flex items-center justify-center gap-3 text-amber-500">
-            <Star className="w-6 h-6 fill-amber-400" />
-            <Star className="w-10 h-10 fill-amber-400" />
-            <Star className="w-6 h-6 fill-amber-400" />
+      <div className="sbp-cert sb-award-print" style={{ backgroundImage: `url(${certificateArt})` }}>
+        <div className="sbp-cert-in">
+          <h3>{awardTitle}</h3>
+          <em>Presented to</em>
+          <div className="sbp-cert-ribbon">{childName}</div>
+          <div className="sbp-cert-stats">
+            {stats.map((st) => (
+              <div key={st.label}>
+                <b>{st.value}</b>
+                <span>{st.label}</span>
+              </div>
+            ))}
           </div>
+          {parentNote.trim() && <p className="sbp-cert-note">“{parentNote.trim()}”</p>}
+        </div>
+        <span className="sbp-cert-sign is-left">Parent Signature</span>
+        <span className="sbp-cert-sign is-right">{dateLabel}</span>
+      </div>
 
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-700">
-              Sunbeam Bible · Star Award Certificate
-            </p>
-            <h4 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-              {awardTitle}
-            </h4>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-sm text-slate-500">Proudly presented to</p>
-            <p className="font-display text-4xl sm:text-5xl font-bold text-amber-600">
-              {childName}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 max-w-lg mx-auto pt-1">
-            <div className="rounded-xl bg-sky-50 border border-sky-200 py-3 px-2">
-              <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-                {completedStories}/{BIBLE_STORIES.length}
-              </p>
-              <p className="text-[11px] font-bold text-sky-700">Stories Read</p>
-            </div>
-            <div className="rounded-xl bg-amber-50 border border-amber-200 py-3 px-2">
-              <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-                {family.totalStars}
-              </p>
-              <p className="text-[11px] font-bold text-amber-800">Stars Earned</p>
-            </div>
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 py-3 px-2">
-              <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-                {versesSolved}
-              </p>
-              <p className="text-[11px] font-bold text-emerald-700">Verses Solved</p>
-            </div>
-          </div>
-
-          {parentNote.trim() && (
-            <p className="text-sm sm:text-base italic text-slate-700 max-w-xl mx-auto">
-              &ldquo;{parentNote}&rdquo;
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center justify-around gap-6 pt-4 text-xs text-slate-500">
-            <div className="w-44 border-t border-slate-300 pt-1.5 font-medium">{dateLabel}</div>
-            <div className="w-44 border-t border-slate-300 pt-1.5 font-medium">
-              With love from your family
-            </div>
-          </div>
+      <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+        <div className="sbp-field-row sbp-award-row">
+          <label htmlFor="award-title" className="sbp-label" style={{ fontSize: 15, fontWeight: 600 }}>
+            Award title
+          </label>
+          <select id="award-title" className="sbp-select" value={awardTitle} onChange={(e) => setAwardTitle(e.target.value)}>
+            {AWARD_TITLES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="sbp-field-row sbp-award-row">
+          <label htmlFor="award-note" className="sbp-label" style={{ fontSize: 15, fontWeight: 600 }}>
+            Parent encouragement note
+          </label>
+          <textarea
+            id="award-note"
+            className="sbp-input"
+            rows={3}
+            maxLength={90}
+            value={parentNote}
+            onChange={(e) => setParentNote(e.target.value)}
+            placeholder="Write a proud note…"
+            style={{ resize: 'vertical' }}
+          />
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 4 }}>
+          <button type="button" className="sbp-btn sbp-btn-primary" onClick={() => void handleDownloadPng()}>
+            <Download aria-hidden="true" /> Download PNG
+          </button>
+          <button type="button" className="sbp-btn" onClick={handlePrint}>
+            <Printer aria-hidden="true" /> Print award
+          </button>
         </div>
       </div>
     </section>

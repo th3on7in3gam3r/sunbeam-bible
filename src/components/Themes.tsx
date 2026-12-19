@@ -6,7 +6,7 @@ import night from '../assets/home/night.webp';
 import forest from '../assets/home/forest.webp';
 import castle from '../assets/home/castle.webp';
 
-const themes = [
+export const themes = [
   ['Storybook', original, '#315e48', '#fbf3df'],
   ['Soft Garden', garden, '#8c385c', '#fff1f3'],
   ['Ocean Adventure', ocean, '#095f80', '#e3f7fa'],
@@ -34,9 +34,9 @@ export function useTheme(uid: string | undefined, child: string) {
 }
 export type ThemeState = ReturnType<typeof useTheme>;
 
-export function Themes({state, parent = false}: {state: ThemeState; parent?: boolean}) {
+export function Themes({state}: {state: ThemeState}) {
   const [name, select] = useState(state.name);
-  const [allowed, permit] = useState(state.allowed);
+
   const [message, notify] = useState('');
   const preview = themes.find(t => t[0] === name)!;
   return <section className="theme-panel">
@@ -49,13 +49,9 @@ export function Themes({state, parent = false}: {state: ThemeState; parent?: boo
           <img src={image} alt="" />{label}
         </button>)}
       </div>
-      {parent && <label className="flex items-center gap-2 my-4">
-        <input type="checkbox" checked={allowed} onChange={e => { permit(e.target.checked); notify(''); }} />
-        Let this child choose their own theme
-      </label>}
       <button className="portal-action" onClick={() => {
-        if (!parent && !state.allowed) return;
-        notify(state.save({name, allowed:parent ? allowed : state.allowed}) ? 'Theme saved on this device.' : 'Applied for this session only. Storage unavailable.');
+        if (!state.allowed) return;
+        notify(state.save({name, allowed: state.allowed}) ? 'Theme saved on this device.' : 'Applied for this session only. Storage unavailable.');
       }}>Save theme</button>
       <p role="status">{message}</p>
     </div>
