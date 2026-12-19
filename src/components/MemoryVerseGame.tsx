@@ -20,6 +20,7 @@ import { playChimeSound } from '../lib/pageSound';
 import { speakTextOnce, SpeechController } from '../lib/speak';
 import { FamilyState } from '../types/bible';
 import { StickerArt } from './StickerArt';
+import { canReadAloud, t, useLang } from '../i18n';
 
 interface MemoryVerseGameProps {
   family: FamilyState;
@@ -53,7 +54,9 @@ export function MemoryVerseGame({
   onSolveVerse,
   onOpenStickerAlbum,
 }: MemoryVerseGameProps) {
-  const weekly = useMemo(() => getWeeklyVerseInfo(), []);
+  const lang = useLang();
+  // Recomputed per language: the verse text comes from the chosen language.
+  const weekly = useMemo(() => getWeeklyVerseInfo(), [lang]);
   const [selectedVerseId, setSelectedVerseId] = useState<string>(weekly.verse.id);
   const activeVerse: WeeklyMemoryVerse = useMemo(
     () => MEMORY_VERSES.find((v) => v.id === selectedVerseId) ?? weekly.verse,
@@ -68,7 +71,7 @@ export function MemoryVerseGame({
           blankIndex: out.length,
           segmentIndex: segIdx,
           target: seg.value,
-          hint: seg.hint ?? 'Listen closely and try another word!',
+          hint: seg.hint ?? t('Listen closely and try another word!'),
         });
       }
     });
@@ -119,10 +122,10 @@ export function MemoryVerseGame({
     }
     const textToRead =
       solvedNow || alreadySolved
-        ? `${activeVerse.fullText} From ${activeVerse.reference}.`
+        ? `${activeVerse.fullText} ${t('From {ref}.', { ref: activeVerse.reference })}`
         : `${activeVerse.segments
-            .map((seg) => (seg.type === 'blank' ? 'blank' : seg.value))
-            .join(' ')} From ${activeVerse.reference}.`;
+            .map((seg) => (seg.type === 'blank' ? t('blank') : seg.value))
+            .join(' ')} ${t('From {ref}.', { ref: activeVerse.reference })}`;
 
     speechRef.current = speakTextOnce(textToRead, family.controls.narrationVoice, setAudioState);
   };
@@ -192,7 +195,7 @@ export function MemoryVerseGame({
       setActiveBlankIdx(firstWrong);
       setFeedback({
         kind: 'wrong',
-        message: `Almost there! Tap the wiggle word and try a clue: ${blanks[firstWrong].hint}`,
+        message: `${t('Almost there! Tap the wiggle word and try a clue:')} ${blanks[firstWrong].hint}`,
       });
       if (soundEnabled) playChimeSound('oops');
     }
@@ -209,7 +212,7 @@ export function MemoryVerseGame({
     setActiveBlankIdx(targetIdx);
     setFeedback({
       kind: 'hint',
-      message: `Clue for blank #${targetIdx + 1}: ${blanks[targetIdx].hint}`,
+      message: `${t('Clue for blank #{n}:', { n: targetIdx + 1 })} ${blanks[targetIdx].hint}`,
     });
     if (soundEnabled) playChimeSound('pop');
   };
@@ -235,13 +238,13 @@ export function MemoryVerseGame({
       <div className="bg-gradient-to-br from-sky-50 via-white to-amber-50 border border-sky-100 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2.5 max-w-2xl">
           <p className="text-sm font-semibold text-sky-700">
-            Week {weekly.weekNumber} Memory Verse · {activeVerse.reference}
+            {t('Week {n} Memory Verse', { n: weekly.weekNumber })} · {activeVerse.reference}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 text-balance">
-            Fill in the Missing Words!
+            {t('Fill in the Missing Words!')}
           </h1>
           <p className="text-slate-600 text-base leading-relaxed">
-            Tap the cheerful word tiles below to complete this week’s Bible verse and unlock a shiny sticker for {family.controls.childName}’s album.
+            {t('Tap the cheerful word tiles below to complete this week’s Bible verse and unlock a shiny sticker for {name}’s album.', { name: family.controls.childName })}
           </p>
         </div>
 
@@ -250,12 +253,12 @@ export function MemoryVerseGame({
             <StickerArt stickerId={rewardSticker.id} className="w-16 h-16 shrink-0" />
           )}
           <div>
-            <p className="text-xs font-medium text-slate-500">Verse Sticker Reward</p>
+            <p className="text-xs font-medium text-slate-500">{t('Verse Sticker Reward')}</p>
             <p className="font-display text-lg font-bold text-slate-900">
-              {rewardSticker?.name ?? 'Verse Star'}
+              {t(rewardSticker?.name ?? 'Verse Star')}
             </p>
             <p className="text-xs font-semibold text-emerald-700">
-              {alreadySolved || solvedNow ? 'Unlocked!' : 'Finish to unlock'}
+              {alreadySolved || solvedNow ? t('Unlocked!') : t('Finish to unlock')}
             </p>
           </div>
         </div>
@@ -275,14 +278,14 @@ export function MemoryVerseGame({
                 <span className="text-slate-300" aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 text-emerald-700">
                   <CheckCircle2 className="w-4 h-4" />
-                  Completed
+                  {t('Completed')}
                 </span>
               </>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            {canReadAloud(lang) && <button
               type="button"
               onClick={handleToggleAudio}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-50 text-sky-800 text-xs sm:text-sm font-semibold hover:bg-sky-100 transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
@@ -294,8 +297,8 @@ export function MemoryVerseGame({
               ) : (
                 <Volume2 className="w-4 h-4" />
               )}
-              {audioState === 'playing' ? 'Stop Audio' : 'Read Verse'}
-            </button>
+              {audioState === 'playing' ? t('Stop Audio') : t('Read Verse')}
+            </button>}
 
             <button
               type="button"
@@ -304,7 +307,7 @@ export function MemoryVerseGame({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-50 text-amber-900 text-xs sm:text-sm font-semibold hover:bg-amber-100 disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
             >
               <HelpCircle className="w-4 h-4 text-amber-600" />
-              Hint
+              {t('Hint')}
             </button>
 
             <button
@@ -313,7 +316,7 @@ export function MemoryVerseGame({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
             >
               <RotateCcw className="w-4 h-4" />
-              Start Over
+              {t('Start Over')}
             </button>
           </div>
         </div>
@@ -350,8 +353,8 @@ export function MemoryVerseGame({
                   onClick={() => handleClearBlank(blankIdx)}
                   aria-label={
                     placed
-                      ? `Remove word ${placed} from blank ${blankIdx + 1}`
-                      : `Blank word ${blankIdx + 1}`
+                      ? t('Remove word {word} from blank {n}', { word: placed, n: blankIdx + 1 })
+                      : t('Blank word {n}', { n: blankIdx + 1 })
                   }
                   className={`inline-flex items-center justify-center min-w-[116px] sm:min-w-[132px] min-h-[48px] px-4 py-1.5 rounded-2xl border-2 font-display text-xl sm:text-2xl font-bold transition-all cursor-pointer ${
                     isCorrect
@@ -395,7 +398,7 @@ export function MemoryVerseGame({
               )}
               <div>
                 <p className="font-display font-bold text-base sm:text-lg">
-                  {feedback.kind === 'win' ? 'Wonderful Job!' : feedback.kind === 'hint' ? 'Helpful Hint' : 'Try Again!'}
+                  {feedback.kind === 'win' ? t('Wonderful Job!') : feedback.kind === 'hint' ? t('Helpful Hint') : t('Try Again!')}
                 </p>
                 <p className="text-sm leading-relaxed">{feedback.message}</p>
               </div>
@@ -407,7 +410,7 @@ export function MemoryVerseGame({
                 onClick={onOpenStickerAlbum}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm hover:bg-amber-400 active:scale-95 transition-all cursor-pointer whitespace-nowrap min-h-[44px]"
               >
-                Place Sticker in Album
+                {t('Place Sticker in Album')}
               </button>
             )}
           </div>
@@ -417,7 +420,7 @@ export function MemoryVerseGame({
         {!solvedNow && (
           <div className="space-y-3">
             <p className="text-center text-sm font-semibold text-slate-600">
-              Tap a word to fill blank #{activeBlankIdx + 1}:
+              {t('Tap a word to fill blank #{n}:', { n: activeBlankIdx + 1 })}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {wordBank.map((word, wIdx) => {
@@ -448,10 +451,10 @@ export function MemoryVerseGame({
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-2xl font-bold text-slate-900">
-            All Weekly Verses
+            {t('All Weekly Verses')}
           </h2>
           <span className="text-sm font-medium text-slate-500 tabular-nums">
-            {family.completedVerseIds.length} of {MEMORY_VERSES.length} solved
+            {t('{n} of {total} solved', { n: family.completedVerseIds.length, total: MEMORY_VERSES.length })}
           </span>
         </div>
 
@@ -474,11 +477,11 @@ export function MemoryVerseGame({
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                  <span>{isThisWeek ? 'This Week' : `Verse ${idx + 1}`}</span>
+                  <span>{isThisWeek ? t('This Week') : t('Verse {n}', { n: idx + 1 })}</span>
                   {isDone ? (
                     <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      Done
+                      {t('Done')}
                     </span>
                   ) : (
                     <span>{verse.reference}</span>

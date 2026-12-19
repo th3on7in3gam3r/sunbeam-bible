@@ -342,6 +342,11 @@
   .sbp-status { padding:3px 8px; font-size:13px; }
   .sbp-picker strong { font-size:18px; }
 }
+@media (max-width:520px) {
+  .sbp-brand-text { display:none; }
+  .sbp-header-actions { gap:6px; }
+  .sbp-header .sb-lang button { padding:4px 7px; }
+}
 @media (prefers-reduced-motion:reduce) { .sbp * { transition:none !important; } }
 @media print { .sbp-header, .sbp-side { display:none !important; } }
 /* "Print award" prints the certificate alone */

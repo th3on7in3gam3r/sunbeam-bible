@@ -178,3 +178,8 @@ export const UI: Record<string, { lg?: string; sw?: string }> = {
     sw: 'Kusomewa kwa sauti bado hakupo kwa Kiluganda. Someni ukurasa pamoja, au badilisheni kuwa Kiingereza au Kiswahili ili kusikiliza.',
   },
 };
+
+import { UI2 } from './ui2';
+for (const [en, lg, sw] of UI2) {
+  if (!UI[en]) UI[en] = { lg, sw };
+}

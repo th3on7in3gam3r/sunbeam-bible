@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Starting PIN for a new family. Parents are asked to replace it before anything else. */
 export const DEFAULT_PIN_HASH =
   '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
@@ -67,5 +68,7 @@ export function pinErrorMessage(result: PinCheck, wrongText: string): string {
   if (result.ok) return '';
   if (result.waitSeconds <= 0) return wrongText;
   const minutes = Math.ceil(result.waitSeconds / 60);
-  return `Too many tries. Please wait ${minutes === 1 ? 'a minute' : `${minutes} minutes`} and try again.`;
+  return minutes === 1
+    ? t('Too many tries. Please wait a minute and try again.')
+    : t('Too many tries. Please wait {n} minutes and try again.', { n: minutes });
 }

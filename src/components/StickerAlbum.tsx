@@ -29,6 +29,7 @@ import { StickerArt } from './StickerArt';
 import garden from '../assets/album/garden.webp';
 import ocean from '../assets/album/ocean.webp';
 import starry from '../assets/album/starry.webp';
+import { t, useLang } from '../i18n';
 
 const landscapes = { garden, ocean, starry };
 
@@ -62,6 +63,7 @@ export function StickerAlbum({
   onOpenVerses,
 }: StickerAlbumProps) {
   const [sceneId, setSceneId] = useState<AlbumSceneId>('garden');
+  useLang();
   const [trayFilter, setTrayFilter] = useState<'All' | StickerCategory>('All');
   const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(null);
   const [dragState, setDragState] = useState<{
@@ -206,7 +208,7 @@ export function StickerAlbum({
   return (
     <section className="craft-layout">
       <div className="craft-paper album-page">
-        <div role="tablist" aria-label="Sticker album pages" className="scene-tabs">
+        <div role="tablist" aria-label={t('Sticker album pages')} className="scene-tabs">
           {ALBUM_SCENES.map((sc) => {
             const active = sc.id === sceneId;
             return (
@@ -221,7 +223,7 @@ export function StickerAlbum({
                 }}
               >
                 <img src={landscapes[sc.id]} alt="" />
-                {sc.label}
+                {t(sc.label)}
               </button>
             );
           })}
@@ -231,7 +233,7 @@ export function StickerAlbum({
           onClick={() => setSelectedPlacementId(null)}
           className="relative w-full aspect-[16/9] sm:aspect-[18/9] min-h-[210px] rounded-xl isolate select-none overflow-hidden bg-sky-100"
         >
-          <img src={landscapes[sceneId]} alt={currentSceneMeta.subtitle}
+          <img src={landscapes[sceneId]} alt={t(currentSceneMeta.subtitle)}
             className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
 
           {scenePlacements.map((p) => {
@@ -245,7 +247,7 @@ export function StickerAlbum({
               <button
                 key={p.id}
                 type="button"
-                aria-label={meta ? `Move ${meta.name} sticker` : 'Move sticker'}
+                aria-label={meta ? t('Move {name} sticker', { name: t(meta.name) }) : t('Move sticker')}
                 onPointerDown={(e) => handleStickerPointerDown(e, p)}
                 onPointerMove={(e) => handleStickerPointerMove(e, p)}
                 onPointerUp={(e) => handleStickerPointerUp(e, p)}
@@ -275,54 +277,54 @@ export function StickerAlbum({
           {selectedPlacement ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 mr-1">
-                {getStickerById(selectedPlacement.stickerId)?.name ?? 'Sticker'}:
+                {t(getStickerById(selectedPlacement.stickerId)?.name ?? 'Sticker')}:
               </span>
               <button
                 type="button"
                 onClick={() => adjustRotate(-15)}
-                aria-label="Tilt left"
+                aria-label={t('Tilt left')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer min-h-[34px]"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                Tilt
+                {t('Tilt')}
               </button>
               <button
                 type="button"
                 onClick={() => adjustRotate(15)}
-                aria-label="Tilt right"
+                aria-label={t('Tilt right')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer min-h-[34px]"
               >
                 <RotateCw className="w-3.5 h-3.5" />
-                Tilt
+                {t('Tilt')}
               </button>
               <button
                 type="button"
                 onClick={() => adjustSize(-1)}
                 disabled={selectedPlacement.size === 'sm'}
-                aria-label="Make smaller"
+                aria-label={t('Make smaller')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer min-h-[34px]"
               >
                 <Minimize2 className="w-3.5 h-3.5" />
-                Smaller
+                {t('Smaller')}
               </button>
               <button
                 type="button"
                 onClick={() => adjustSize(1)}
                 disabled={selectedPlacement.size === 'lg'}
-                aria-label="Make bigger"
+                aria-label={t('Make bigger')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer min-h-[34px]"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
-                Bigger
+                {t('Bigger')}
               </button>
               <button
                 type="button"
                 onClick={bringToFront}
-                aria-label="Bring sticker forward"
+                aria-label={t('Bring sticker forward')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer min-h-[34px]"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
-                Front
+                {t('Front')}
               </button>
               <button
                 type="button"
@@ -330,16 +332,16 @@ export function StickerAlbum({
                   onRemovePlacement(selectedPlacement.id);
                   setSelectedPlacementId(null);
                 }}
-                aria-label="Remove sticker from page"
+                aria-label={t('Remove sticker from page')}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer min-h-[34px]"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Remove
+                {t('Remove')}
               </button>
             </div>
           ) : (
             <p className="text-xs font-medium text-slate-500">
-              {!unlockedIds.size ? 'Read a story to earn your first sticker.' : scenePlacements.length ? 'Drag to move a sticker. Tap it to resize or turn it.' : 'Pick a sticker from the tray to add it here.'}
+              {!unlockedIds.size ? t('Read a story to earn your first sticker.') : scenePlacements.length ? t('Drag to move a sticker. Tap it to resize or turn it.') : t('Pick a sticker from the tray to add it here.')}
             </p>
           )}
 
@@ -353,7 +355,7 @@ export function StickerAlbum({
               }}
               className="text-xs font-semibold text-slate-500 hover:text-rose-700 transition-colors cursor-pointer whitespace-nowrap"
             >
-              Clear page
+              {t('Clear page')}
             </button>
           )}
         </div>
@@ -362,8 +364,8 @@ export function StickerAlbum({
       {/* Collectible Sticker Tray */}
       <div className="craft-paper sticker-tray">
         <div>
-          <h2>Sticker tray</h2>
-          <p>Tap a sticker to add it or start its activity.</p>
+          <h2>{t('Sticker tray')}</h2>
+          <p>{t('Tap a sticker to add it or start its activity.')}</p>
           <div className="craft-filters">
             {(['All', 'Stories', 'Quizzes', 'Verses'] as ('All' | StickerCategory)[]).map((cat) => {
               const active = trayFilter === cat;
@@ -377,7 +379,7 @@ export function StickerAlbum({
                     active ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {cat}
+                  {cat === 'All' ? t('All') : t(cat)}
                 </button>
               );
             })}
@@ -415,14 +417,16 @@ export function StickerAlbum({
 
                 <div>
                   <p className="font-display text-sm font-bold text-slate-900 leading-tight">
-                    {sticker.name}
+                    {t(sticker.name)}
                   </p>
                   <p className="text-[11px] font-medium text-slate-500 mt-0.5 leading-tight">
                     {unlocked
                       ? usedCount > 0
-                        ? `Placed ${usedCount}× · Add`
-                        : 'Add sticker'
-                      : sticker.unlockLabel}
+                        ? t('Placed {n}× · Add', { n: usedCount })
+                        : t('Add sticker')
+                      : sticker.relatedStoryId
+                        ? t('Read {title}', { title: BIBLE_STORIES.find((s) => s.id === sticker.relatedStoryId)?.shortTitle ?? '' })
+                        : t(sticker.unlockLabel)}
                   </p>
                 </div>
               </button>

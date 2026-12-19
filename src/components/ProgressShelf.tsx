@@ -6,6 +6,7 @@ import { BIBLE_STORIES, TOTAL_POSSIBLE_STARS } from '../data/stories';
 import { AlbumSceneId, BibleStory, FamilyState, StickerPlacement } from '../types/bible';
 import { StickerAlbum } from './StickerAlbum';
 import { StickerArt } from './StickerArt';
+import { t, useLang } from '../i18n';
 
 interface ProgressShelfProps {
   family: FamilyState;
@@ -30,6 +31,7 @@ export function ProgressShelf({
   onOpenVerses,
   onOpenColoring,
 }: ProgressShelfProps) {
+  useLang();
   const completedStories = BIBLE_STORIES.filter(
     (s) => family.storyProgress[s.id]?.completed
   ).length;
@@ -46,13 +48,13 @@ export function ProgressShelf({
       <header className="craft-heading">
         <img src={album} alt="" />
         <div>
-          <h1>My sticker album</h1>
-          <p>{family.controls.childName} · {unlockedCount} of {STICKER_CATALOG.length} stickers collected</p>
+          <h1>{t('My sticker album')}</h1>
+          <p>{family.controls.childName} · {t('{n} of {total} stickers collected', { n: unlockedCount, total: STICKER_CATALOG.length })}</p>
         </div>
         <div className="craft-actions">
-          <span><Star color="#ac7014" fill="#ffcf52" />{family.totalStars} stars</span>
-          <span><Flame color="#b94821" fill="#ffb071" />{family.streakDays} day streak</span>
-          <button onClick={onOpenColoring}><Palette /> Color a page</button>
+          <span><Star color="#ac7014" fill="#ffcf52" />{t('{n} stars', { n: family.totalStars })}</span>
+          <span><Flame color="#b94821" fill="#ffb071" />{t('{n} day streak', { n: family.streakDays })}</span>
+          <button onClick={onOpenColoring}><Palette /> {t('Color a page')}</button>
         </div>
       </header>
 
@@ -71,7 +73,7 @@ export function ProgressShelf({
       {/* Overall Star Progress Meter */}
       <div className="craft-paper p-5 space-y-3">
         <div className="flex items-center justify-between text-sm font-semibold">
-          <span className="text-slate-800">Star Champion · {family.totalStars} of {TOTAL_POSSIBLE_STARS} stars</span>
+          <span className="text-slate-800">{t('Star Champion')} · {t('{n} of {total} stars', { n: family.totalStars, total: TOTAL_POSSIBLE_STARS })}</span>
           <span className="text-sky-700 tabular-nums">{percentComplete}%</span>
         </div>
         <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
@@ -85,7 +87,7 @@ export function ProgressShelf({
       {/* Story Badges */}
       <section className="mt-7 space-y-4">
         <h2 className="font-display text-2xl font-bold text-slate-900">
-          Story badges <span className="text-sm font-sans tracking-normal">· {completedStories} of {BIBLE_STORIES.length} stories read</span>
+          {t('Story badges')} <span className="text-sm font-sans tracking-normal">· {t('{n} of {total} stories read', { n: completedStories, total: BIBLE_STORIES.length })}</span>
         </h2>
         <div className="badge-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {BIBLE_STORIES.map((story) => {
@@ -121,7 +123,7 @@ export function ProgressShelf({
                     </div>
                   )}
                   <span className="text-xs font-semibold text-slate-600 tabular-nums">
-                    {best}/{total} quiz
+                    {t('{best}/{total} quiz', { best, total })}
                   </span>
                 </div>
                 <div>
@@ -129,7 +131,7 @@ export function ProgressShelf({
                     {story.shortTitle}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {earned ? 'Story Sticker Unlocked' : 'Tap to read & unlock'}
+                    {earned ? t('Story Sticker Unlocked') : t('Tap to read & unlock')}
                   </p>
                 </div>
               </button>

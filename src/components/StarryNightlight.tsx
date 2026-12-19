@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Moon, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { t } from '../i18n';
 
 export type NightlightGlow = 'dim' | 'cozy' | 'bright';
 
@@ -302,9 +303,9 @@ export function StarryNightlightBar({
           <Sparkles className="w-4 h-4" />
         </div>
         <div className="leading-tight">
-          <p className="text-xs font-bold text-[#FAF0DA]">Starry Sky Nightlight</p>
+          <p className="text-xs font-bold text-[#FAF0DA]">{t('Starry Sky Nightlight')}</p>
           <p className="text-[11px] text-[#D6BE99]">
-            {enabled ? 'Tap anywhere on the amber sky to twinkle stars' : 'Turn on twinkling bedside stars'}
+            {enabled ? t('Tap anywhere on the amber sky to twinkle stars') : t('Turn on twinkling bedside stars')}
           </p>
         </div>
       </div>
@@ -320,14 +321,14 @@ export function StarryNightlightBar({
               : 'bg-[#3B2D1E] border-[#664C32] text-[#F3E2C1] hover:bg-[#4C3A27]'
           }`}
         >
-          {enabled ? 'Stars On' : 'Stars Off'}
+          {enabled ? t('Stars On') : t('Stars Off')}
         </button>
 
         {enabled && (
           <>
             <div
               role="group"
-              aria-label="Nightlight star glow brightness"
+              aria-label={t('Nightlight star glow brightness')}
               className="inline-flex items-center p-0.5 rounded-xl border border-[#59432B] bg-[#241B12]"
             >
               {(['dim', 'cozy', 'bright'] as NightlightGlow[]).map((level) => {
@@ -353,7 +354,7 @@ export function StarryNightlightBar({
               type="button"
               onClick={onToggleWhisperChime}
               aria-pressed={whisperChime}
-              aria-label={whisperChime ? 'Mute soft star chime' : 'Enable soft star chime'}
+              aria-label={whisperChime ? t('Mute soft star chime') : t('Enable soft star chime')}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors cursor-pointer min-h-[34px] ${
                 whisperChime
                   ? 'bg-amber-600/40 border-amber-400/60 text-amber-100'
@@ -365,7 +366,7 @@ export function StarryNightlightBar({
               ) : (
                 <VolumeX className="w-3.5 h-3.5" />
               )}
-              {whisperChime ? 'Soft Chime' : 'Silent'}
+              {whisperChime ? t('Soft Chime') : t('Silent')}
             </button>
 
             <button
@@ -374,7 +375,7 @@ export function StarryNightlightBar({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300/45 text-amber-200 text-xs font-semibold hover:bg-amber-400/30 transition-colors cursor-pointer min-h-[34px]"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              Full Nightlight
+              {t('Full Nightlight')}
             </button>
           </>
         )}
@@ -478,7 +479,7 @@ export function StarryProjectorModal({
       ref={skyRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Interactive Starry Sky Nightlight"
+      aria-label={t('Interactive Starry Sky Nightlight')}
       onPointerDown={handleTapSky}
       className="no-print fixed inset-0 z-50 select-none touch-none overflow-hidden flex flex-col justify-between p-5 sm:p-8 cursor-pointer"
       style={{
@@ -564,7 +565,7 @@ export function StarryProjectorModal({
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 text-amber-200/90 text-xs font-semibold">
           <Moon className="w-4 h-4 fill-amber-200/80" />
-          <span className="truncate max-w-[200px] sm:max-w-sm">Nightlight · {storyTitle}</span>
+          <span className="truncate max-w-[200px] sm:max-w-sm">{t('Nightlight')} · {storyTitle}</span>
         </div>
 
         <button
@@ -573,7 +574,7 @@ export function StarryProjectorModal({
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-200/30 bg-black/30 text-amber-100 text-xs sm:text-sm font-semibold hover:bg-white/10 transition-colors cursor-pointer min-h-[40px]"
         >
           <X className="w-4 h-4" />
-          Back to Story
+          {t('Back to Story')}
         </button>
       </div>
 
@@ -590,12 +591,12 @@ export function StarryProjectorModal({
         </div>
         <div className="space-y-1.5 max-w-xs">
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-amber-50/95">
-            Sweet Dreams
+            {t('Sweet Dreams')}
           </h2>
           <p className="text-sm text-amber-100/70">
             {tapCount === 0
-              ? 'Gently tap anywhere in the sky to watch stars twinkle and fade.'
-              : `${tapCount} gentle ${tapCount === 1 ? 'wish' : 'wishes'} sent into the night sky`}
+              ? t('Gently tap anywhere in the sky to watch stars twinkle and fade.')
+              : t(tapCount === 1 ? '{n} gentle wish sent into the night sky' : '{n} gentle wishes sent into the night sky', { n: tapCount })}
           </p>
         </div>
       </div>
@@ -604,7 +605,7 @@ export function StarryProjectorModal({
       <div className="relative z-10 flex flex-wrap items-center justify-center gap-3">
         <div
           role="group"
-          aria-label="Nightlight brightness"
+          aria-label={t('Nightlight brightness')}
           className="inline-flex items-center p-1 rounded-2xl border border-amber-200/20 bg-black/35 backdrop-blur-xs"
         >
           {(['dim', 'cozy', 'bright'] as NightlightGlow[]).map((level) => (
@@ -634,7 +635,7 @@ export function StarryProjectorModal({
           }`}
         >
           {whisperChime ? <Volume2 className="w-4 h-4 text-amber-300" /> : <VolumeX className="w-4 h-4" />}
-          {whisperChime ? 'Whisper Chime: On' : 'Whisper Chime: Off'}
+          {whisperChime ? t('Whisper Chime: On') : t('Whisper Chime: Off')}
         </button>
       </div>
     </div>

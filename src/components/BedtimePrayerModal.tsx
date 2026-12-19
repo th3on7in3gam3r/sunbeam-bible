@@ -14,6 +14,7 @@ import { playChimeSound } from '../lib/pageSound';
 import { speakTextOnce, SpeechController } from '../lib/speak';
 import { getTodayKey } from '../lib/storage';
 import { NarrationVoice } from '../types/bible';
+import { canReadAloud, t, useLang, type Lang } from '../i18n';
 
 interface PrayerChip {
   id: string;
@@ -88,11 +89,74 @@ function recordPrayerSaid(childId: string): { count: number; prayedTonight: bool
   }
 }
 
-function joinNatural(items: string[]): string {
-  if (items.length === 0) return 'all Your good gifts';
+/** Chip labels and prayer phrases in Luganda and Kiswahili, by chip id: [label, phrase]. */
+const PRAYER_WORDS: Record<'lg' | 'sw', Record<string, [string, string]>> = {
+  lg: {
+    family: ['Amaka Gange', 'amaka gange ag’okwagala'],
+    friends: ['Mikwano Egy’ekisa', 'mikwano gyange egy’ekisa'],
+    bed: ['Ekitanda Ekirungi', 'ekitanda kyange ekirungi eky’ebbugumu'],
+    food: ['Emmere Ewooma', 'emmere ennungi gye ndya'],
+    play: ['Okuzannya', 'okuseka n’okuzannya leero'],
+    pets: ['Ensolo', 'ensolo ennungi'],
+    stories: ['Engero za Bayibuli', 'engero za Bayibuli ennungi'],
+    stars: ['Omwezi n’Emmunyeenye', 'omwezi n’emmunyeenye ennungi'],
+    parents: ['Maama ne Taata', 'Maama ne Taata'],
+    siblings: ['Baganda Bange', 'baganda bange ne bannyinaze'],
+    grandparents: ['Bajjajja', 'bajjajja bange'],
+    teachers: ['Abasomesa', 'abasomesa bange n’abayambi'],
+    neighbors: ['Baliraanwa', 'baliraanwa baffe ne mikwano'],
+    sad: ['Abanakuwavu', 'buli muntu anakuwavu ekiro kino'],
+    sleep: ['Otulo Otulungi', 'otulo otulungi n’ebirooto eby’emirembe ekiro kyonna'],
+    kind: ['Omutima Omulungi', 'omutima omuteefu era ogw’ekisa enkya'],
+    brave: ['Obuvumu', 'obuvumu buli lwe wabaawo ekintu ekinene'],
+    helper: ['Emikono Egiyamba', 'amaaso amasanyufu okulaba engeri y’okuyamba abalala'],
+  },
+  sw: {
+    family: ['Familia Yangu', 'familia yangu yenye upendo'],
+    friends: ['Marafiki Wema', 'marafiki zangu wema'],
+    bed: ['Kitanda Kizuri', 'kitanda changu chenye joto'],
+    food: ['Chakula Kitamu', 'chakula kizuri cha kula'],
+    play: ['Kucheza', 'kucheka na kucheza leo'],
+    pets: ['Wanyama', 'wanyama wazuri'],
+    stories: ['Hadithi za Biblia', 'hadithi nzuri za Biblia'],
+    stars: ['Mwezi na Nyota', 'mwezi na nyota nzuri'],
+    parents: ['Mama na Baba', 'Mama na Baba'],
+    siblings: ['Kaka na Dada', 'kaka na dada zangu'],
+    grandparents: ['Babu na Bibi', 'babu na bibi yangu'],
+    teachers: ['Walimu', 'walimu wangu na wasaidizi'],
+    neighbors: ['Majirani', 'majirani na marafiki zetu'],
+    sad: ['Wenye Huzuni', 'kila mwenye huzuni usiku huu'],
+    sleep: ['Usingizi Mtamu', 'ndoto salama za amani usiku mzima'],
+    kind: ['Moyo Mwema', 'moyo mpole na mwema kesho'],
+    brave: ['Ujasiri', 'ujasiri kila jambo linapoonekana kubwa'],
+    helper: ['Mikono ya Msaada', 'macho ya furaha ya kuona njia za kuwasaidia wengine'],
+  },
+};
+
+function localChip(chip: PrayerChip, lang: Lang): PrayerChip {
+  const w = lang === 'en' ? undefined : PRAYER_WORDS[lang][chip.id];
+  return w ? { ...chip, label: w[0], phrase: w[1] } : chip;
+}
+
+function joinNatural(items: string[], lang: Lang): string {
+  const and = lang === 'lg' ? 'ne' : lang === 'sw' ? 'na' : 'and';
+  if (items.length === 0) return lang === 'lg' ? 'ebirabo byo byonna ebirungi' : lang === 'sw' ? 'zawadi zako zote nzuri' : 'all Your good gifts';
   if (items.length === 1) return items[0];
-  if (items.length === 2) return `${items[0]} and ${items[1]}`;
-  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+  if (items.length === 2) return `${items[0]} ${and} ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}${lang === 'en' ? ',' : ''} ${and} ${items[items.length - 1]}`;
+}
+
+function composePrayer(lang: Lang, thanks: string[], bless: string, wish: string, name: string): string {
+  if (lang === 'lg') {
+    return `Katonda omwagalwa, weebale okubeera nange leo. Weebale nnyo olw’ebintu bino: ${joinNatural(thanks, lang)}. Nkwegayiridde, wa omukisa ${bless} mu kwagala kwo ekiro kino. Nkwegayiridde mpa ${wish}. Weebale okwagala ${name} emirembe gyonna. Amiina!`;
+  }
+  if (lang === 'sw') {
+    return `Mungu mpendwa, asante kwa kukaa pamoja nami leo. Asante sana kwa ${joinNatural(thanks, lang)}. Tafadhali, bariki ${bless} kwa upendo wako usiku wa leo. Tafadhali nipe ${wish}. Asante kwa kumpenda ${name} milele. Amina!`;
+  }
+  return `Dear God, thank You for staying right beside me today. Thank You so much for ${joinNatural(
+    thanks,
+    lang
+  )}. Please wrap ${bless} in Your warm love tonight. Please give me ${wish}. Thank You for loving ${name} forever. Amen!`;
 }
 
 interface BedtimePrayerModalProps {
@@ -110,6 +174,10 @@ export function BedtimePrayerModal({
   soundEnabled,
   onClose,
 }: BedtimePrayerModalProps) {
+  const lang = useLang();
+  const thankOptions = THANK_YOU_OPTIONS.map((o) => localChip(o, lang));
+  const blessOptions = BLESS_OPTIONS.map((o) => localChip(o, lang));
+  const wishOptions = WISH_OPTIONS.map((o) => localChip(o, lang));
   const [selectedThanks, setSelectedThanks] = useState<string[]>(['family', 'bed']);
   const [selectedBless, setSelectedBless] = useState<string>('parents');
   const [selectedWish, setSelectedWish] = useState<string>('sleep');
@@ -140,18 +208,10 @@ export function BedtimePrayerModal({
   };
 
   const composedPrayer = useMemo(() => {
-    const thanksPhrases = selectedThanks
-      .map((id) => THANK_YOU_OPTIONS.find((o) => o.id === id)?.phrase)
-      .filter(Boolean) as string[];
-    const blessPhrase =
-      BLESS_OPTIONS.find((o) => o.id === selectedBless)?.phrase ?? 'my family';
-    const wishPhrase =
-      WISH_OPTIONS.find((o) => o.id === selectedWish)?.phrase ?? 'safe, peaceful dreams';
-
-    return `Dear God, thank You for staying right beside me today. Thank You so much for ${joinNatural(
-      thanksPhrases
-    )}. Please wrap ${blessPhrase} in Your warm love tonight. Please give me ${wishPhrase}. Thank You for loving ${childName} forever. Amen!`;
-  }, [selectedThanks, selectedBless, selectedWish, childName]);
+    const pick = (list: PrayerChip[], id: string) => localChip(list.find((o) => o.id === id) ?? list[0], lang).phrase;
+    const thanksPhrases = selectedThanks.map((id) => pick(THANK_YOU_OPTIONS, id));
+    return composePrayer(lang, thanksPhrases, pick(BLESS_OPTIONS, selectedBless), pick(WISH_OPTIONS, selectedWish), childName);
+  }, [selectedThanks, selectedBless, selectedWish, childName, lang]);
 
   const handleToggleSpeak = () => {
     if (audioState !== 'idle') {
@@ -176,7 +236,7 @@ export function BedtimePrayerModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Guided Bedtime Prayer Picker"
+      aria-label={t('Guided Bedtime Prayer Picker')}
       className="no-print fixed inset-0 z-50 bg-[#0D111F]/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
     >
       <div className="relative w-full max-w-2xl rounded-3xl border border-amber-300/25 bg-gradient-to-b from-[#1A2036] to-[#231B14] text-amber-50 shadow-2xl p-5 sm:p-7 space-y-6 my-auto">
@@ -186,7 +246,7 @@ export function BedtimePrayerModal({
             speechRef.current?.stop();
             onClose();
           }}
-          aria-label="Close bedtime prayer"
+          aria-label={t('Close bedtime prayer')}
           className="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/10 text-amber-100 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -195,13 +255,13 @@ export function BedtimePrayerModal({
         <header className="space-y-1.5 pr-12">
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-amber-300">
             <Moon className="w-4 h-4 fill-amber-300/70" />
-            Goodnight Prayer Picker
+            {t('Goodnight Prayer Picker')}
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-            Say Thank You Before Sleep
+            {t('Say Thank You Before Sleep')}
           </h2>
           <p className="text-sm text-amber-100/75">
-            Tap your favorite choices to build a gentle bedtime prayer for {childName}.
+            {t('Tap your favorite choices to build a gentle bedtime prayer for {name}.', { name: childName })}
           </p>
         </header>
 
@@ -210,12 +270,12 @@ export function BedtimePrayerModal({
           <div className="flex items-center justify-between text-xs font-semibold text-amber-200">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              1. Pick up to 3 things you are thankful for:
+              {t('1. Pick up to 3 things you are thankful for:')}
             </span>
-            <span className="tabular-nums text-amber-300/80">{selectedThanks.length}/3 picked</span>
+            <span className="tabular-nums text-amber-300/80">{t('{n}/3 picked', { n: selectedThanks.length })}</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {THANK_YOU_OPTIONS.map((opt) => {
+            {thankOptions.map((opt) => {
               const active = selectedThanks.includes(opt.id);
               return (
                 <button
@@ -240,10 +300,10 @@ export function BedtimePrayerModal({
         <div className="space-y-2.5">
           <p className="text-xs font-semibold text-amber-200 inline-flex items-center gap-1.5">
             <Heart className="w-3.5 h-3.5" />
-            2. Ask God to bless:
+            {t('2. Ask God to bless:')}
           </p>
           <div className="flex flex-wrap gap-2">
-            {BLESS_OPTIONS.map((opt) => {
+            {blessOptions.map((opt) => {
               const active = selectedBless === opt.id;
               return (
                 <button
@@ -271,10 +331,10 @@ export function BedtimePrayerModal({
         <div className="space-y-2.5">
           <p className="text-xs font-semibold text-amber-200 inline-flex items-center gap-1.5">
             <Star className="w-3.5 h-3.5" />
-            3. Choose one bedtime wish:
+            {t('3. Choose one bedtime wish:')}
           </p>
           <div className="flex flex-wrap gap-2">
-            {WISH_OPTIONS.map((opt) => {
+            {wishOptions.map((opt) => {
               const active = selectedWish === opt.id;
               return (
                 <button
@@ -305,7 +365,7 @@ export function BedtimePrayerModal({
           </p>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
+            {canReadAloud(lang) ? <button
               type="button"
               onClick={handleToggleSpeak}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-amber-100 text-sm font-semibold hover:bg-white/20 transition-colors cursor-pointer min-h-[44px]"
@@ -317,8 +377,8 @@ export function BedtimePrayerModal({
               ) : (
                 <Volume2 className="w-4 h-4" />
               )}
-              {audioState === 'playing' ? 'Stop Reading' : 'Read Prayer Aloud'}
-            </button>
+              {audioState === 'playing' ? t('Stop Reading') : t('Read Prayer Aloud')}
+            </button> : <span />}
 
             <button
               type="button"
@@ -330,7 +390,7 @@ export function BedtimePrayerModal({
               }`}
             >
               <Star className={`w-4 h-4 ${saidAmen ? 'fill-slate-950' : 'fill-current'}`} />
-              {saidAmen ? 'Sweet Dreams! (Amen Saved)' : 'Amen! Goodnight'}
+              {saidAmen ? t('Sweet Dreams! (Amen Saved)') : t('Amen! Goodnight')}
             </button>
           </div>
         </div>
@@ -338,13 +398,13 @@ export function BedtimePrayerModal({
         <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/80">
           <span className="tabular-nums">
             {stats.count > 0
-              ? `${childName} has said ${stats.count} bedtime ${stats.count === 1 ? 'prayer' : 'prayers'}!`
-              : 'Tap Amen after praying together to light up a bedtime star.'}
+              ? t(stats.count === 1 ? '{name} has said {n} bedtime prayer!' : '{name} has said {n} bedtime prayers!', { name: childName, n: stats.count })
+              : t('Tap Amen after praying together to light up a bedtime star.')}
           </span>
           {stats.prayedTonight && (
             <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
               <Check className="w-3.5 h-3.5" />
-              Prayed tonight
+              {t('Prayed tonight')}
             </span>
           )}
         </footer>

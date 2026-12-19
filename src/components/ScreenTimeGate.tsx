@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Lock, Moon, Sun, Sunrise } from 'lucide-react';
 import { checkParentPin, pinErrorMessage } from '../lib/crypto';
+import { t, useLang } from '../i18n';
 
 interface ScreenTimeGateProps {
   reason: 'limit' | 'bedtime' | 'early';
@@ -29,6 +30,7 @@ export function ScreenTimeGate({
   onUnlockMoreTime,
   onOpenParents,
 }: ScreenTimeGateProps) {
+  useLang();
   const [showPin, setShowPin] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [error, setError] = useState('');
@@ -42,7 +44,7 @@ export function ScreenTimeGate({
       onUnlockMoreTime();
     } else {
       // Children see this screen, so it never reveals the starting PIN.
-      setError(pinErrorMessage(result, 'That PIN did not match. Ask a grown-up for help.'));
+      setError(pinErrorMessage(result, t('That PIN did not match. Ask a grown-up for help.')));
     }
   };
 
@@ -61,18 +63,18 @@ export function ScreenTimeGate({
 
         <h2 className="font-display text-2xl font-bold text-slate-900 mb-3 text-balance">
           {reason === 'bedtime'
-            ? `Good night, ${childName}!`
+            ? t('Good night, {name}!', { name: childName })
             : reason === 'early'
-              ? `Rise and shine soon, ${childName}!`
-              : `Great reading today, ${childName}!`}
+              ? t('Rise and shine soon, {name}!', { name: childName })
+              : t('Great reading today, {name}!', { name: childName })}
         </h2>
 
         <p className="text-slate-600 text-base leading-relaxed mb-6">
           {reason === 'bedtime'
-            ? `Reading hours ended at ${formatHour(bedtimeHour)}. Your Bible stories will open again at ${formatHour(wakeHour)}!`
+            ? t('Reading hours ended at {end}. Your Bible stories will open again at {start}!', { end: formatHour(bedtimeHour), start: formatHour(wakeHour) })
             : reason === 'early'
-              ? `Story time opens at ${formatHour(wakeHour)} (allowed hours: ${formatHour(wakeHour)} – ${formatHour(bedtimeHour)}). Come back soon!`
-              : `You finished your ${dailyLimitMinutes} minutes of Bible story time for today. Time to stretch, play, and come back tomorrow!`}
+              ? t('Story time opens at {start} (allowed hours: {start} – {end}). Come back soon!', { start: formatHour(wakeHour), end: formatHour(bedtimeHour) })
+              : t('You finished your {n} minutes of Bible story time for today. Time to stretch, play, and come back tomorrow!', { n: dailyLimitMinutes })}
         </p>
 
         {!showPin ? (
@@ -83,20 +85,20 @@ export function ScreenTimeGate({
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-sky-600 text-white font-semibold text-sm hover:bg-sky-700 transition-colors cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              {reason === 'limit' ? 'Grown-Up: Add 15 Min' : 'Grown-Up: Unlock Now'}
+              {reason === 'limit' ? t('Grown-Up: Add 15 Min') : t('Grown-Up: Unlock Now')}
             </button>
             <button
               type="button"
               onClick={onOpenParents}
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-100 text-slate-800 font-semibold text-sm hover:bg-slate-200 transition-colors cursor-pointer"
             >
-              Parent Controls
+              {t('Parent Controls')}
             </button>
           </div>
         ) : (
           <form onSubmit={handleUnlock} className="space-y-3 text-left">
             <label htmlFor="gate-pin" className="block text-sm font-semibold text-slate-700">
-              Enter 4-digit parent PIN
+              {t('Enter 4-digit parent PIN')}
             </label>
             <input
               id="gate-pin"
@@ -115,7 +117,7 @@ export function ScreenTimeGate({
                 type="submit"
                 className="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 transition-colors cursor-pointer"
               >
-                {reason === 'limit' ? 'Unlock 15 Min' : 'Unlock App'}
+                {reason === 'limit' ? t('Unlock 15 Min') : t('Unlock App')}
               </button>
               <button
                 type="button"
@@ -126,7 +128,7 @@ export function ScreenTimeGate({
                 }}
                 className="px-4 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200 transition-colors cursor-pointer"
               >
-                Cancel
+                {t('Cancel')}
               </button>
             </div>
           </form>

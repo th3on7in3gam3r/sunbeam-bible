@@ -65,6 +65,8 @@ import thOcean from '../assets/parent/th-ocean.webp';
 import thStarry from '../assets/parent/th-starry.webp';
 import thWoodland from '../assets/parent/th-woodland.webp';
 import thKingdom from '../assets/parent/th-kingdom.webp';
+import { getLang, t, useLang } from '../i18n';
+import { LanguageSwitch } from './LanguageSwitch';
 
 interface ParentControlsProps {
   theme: ThemeState;
@@ -122,7 +124,11 @@ function getLast7Days(): { key: string; label: string }[] {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    days.push({ key, label: d.toLocaleDateString('en-US', { weekday: 'short' }) });
+    const lang = getLang();
+    // Browsers have no Luganda day names: Sabbiiti, Bbalaza, Lwakubiri … Lwamukaaga.
+    const LG_DAYS = ['Sab', 'Bbal', 'Lw2', 'Lw3', 'Lw4', 'Lw5', 'Lw6'];
+    const label = lang === 'lg' ? LG_DAYS[d.getDay()] : d.toLocaleDateString(lang === 'sw' ? 'sw' : 'en-US', { weekday: 'short' });
+    days.push({ key, label });
   }
   return days;
 }
@@ -154,9 +160,9 @@ function GoogleMark() {
 
 function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className="sbp-switch" onClick={() => onChange(!on)}>
+    <button type="button" role="switch" aria-checked={on} aria-label={t(label)} className="sbp-switch" onClick={() => onChange(!on)}>
       <i aria-hidden="true" />
-      {on ? 'On' : 'Off'}
+      {on ? t('On') : t('Off')}
     </button>
   );
 }
@@ -200,6 +206,7 @@ export function ParentControls({
   onResetTodayTime,
   onResetAllProgress,
 }: ParentControlsProps) {
+  const lang = useLang();
   const [unlocked, setUnlocked] = useState(false);
   const [pinEntry, setPinEntry] = useState('');
   const [pinError, setPinError] = useState('');
@@ -271,7 +278,7 @@ export function ParentControls({
       setNarrationVoice(family.controls.narrationVoice);
       sound('chime');
     } else {
-      setPinError(pinErrorMessage(result, 'Incorrect PIN. Please try again.'));
+      setPinError(pinErrorMessage(result, t('Incorrect PIN. Please try again.')));
       sound('oops');
     }
   };
@@ -302,24 +309,24 @@ export function ParentControls({
       bedtimeHour: Math.min(22, Math.max(17, bedtimeHour)),
       narrationVoice,
     });
-    setSaveMessage('Settings saved');
+    setSaveMessage(t('Settings saved'));
     sound('chime');
     window.setTimeout(() => setSaveMessage(''), 3000);
   };
 
   const handleUpdatePin = async () => {
     if (newPin.length !== 4) {
-      setPinMessage({ ok: false, text: 'Your PIN must be exactly 4 digits.' });
+      setPinMessage({ ok: false, text: t('Your PIN must be exactly 4 digits.') });
       return;
     }
     const pinHash = await hashPin(newPin);
     if (isDefaultPin(pinHash)) {
-      setPinMessage({ ok: false, text: 'Please choose a PIN other than the starting PIN 1234.' });
+      setPinMessage({ ok: false, text: t('Please choose a PIN other than the starting PIN 1234.') });
       return;
     }
     await saveControls({ parentPinHash: pinHash });
     setNewPin('');
-    setPinMessage({ ok: true, text: 'PIN updated' });
+    setPinMessage({ ok: true, text: t('PIN updated') });
     sound('chime');
     window.setTimeout(() => setPinMessage(null), 3000);
   };
@@ -378,19 +385,20 @@ export function ParentControls({
   // ---------- header (shown locked and unlocked) ----------
   const header = (
     <header className="sbp-header no-print">
-      <button type="button" className="sbp-brand" onClick={onBackToKids} aria-label="Sunbeam Bible, back to Kids View">
+      <button type="button" className="sbp-brand" onClick={onBackToKids} aria-label={t('Sunbeam Bible, back to Kids View')}>
         <img src={sunArt} alt="" aria-hidden="true" />
-        Sunbeam Bible
+        <span className="sbp-brand-text">Sunbeam Bible</span>
       </button>
       <div className="sbp-header-actions">
-        <button type="button" className="sbp-btn" onClick={onBackToKids} aria-label="Back to Kids View">
+        <LanguageSwitch compact />
+        <button type="button" className="sbp-btn" onClick={onBackToKids} aria-label={t('Back to Kids View')}>
           <ArrowLeft aria-hidden="true" />
-          <span className="sbp-hide-sm">Back to Kids View</span>
+          <span className="sbp-hide-sm">{t('Back to Kids View')}</span>
         </button>
         {unlocked && (
-          <button type="button" className="sbp-btn" onClick={() => setUnlocked(false)} aria-label="Lock Dashboard">
+          <button type="button" className="sbp-btn" onClick={() => setUnlocked(false)} aria-label={t('Lock Dashboard')}>
             <Lock aria-hidden="true" />
-            <span className="sbp-hide-sm">Lock Dashboard</span>
+            <span className="sbp-hide-sm">{t('Lock Dashboard')}</span>
           </button>
         )}
       </div>
@@ -406,13 +414,13 @@ export function ParentControls({
             <div className="sbp-gate-icon">
               <Lock aria-hidden="true" />
             </div>
-            <h1 style={{ fontSize: 32 }}>Parent Dashboard</h1>
+            <h1 style={{ fontSize: 32 }}>{t('Parent Dashboard')}</h1>
             <p className="sbp-sub" style={{ fontSize: 16, lineHeight: 1.5 }}>
-              Enter your 4-digit PIN to manage screen time, themes, the storyteller voice and reading progress.
+              {t('Enter your 4-digit PIN to manage screen time, themes, the storyteller voice and reading progress.')}
             </p>
             <form onSubmit={(e) => void handleUnlock(e)} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label htmlFor="parent-pin-input" className="sr-only">
-                4-digit parent PIN
+                {t('4-digit parent PIN')}
               </label>
               <input
                 id="parent-pin-input"
@@ -428,11 +436,11 @@ export function ParentControls({
               />
               {pinError && <p className="sbp-err">{pinError}</p>}
               <button type="submit" className="sbp-btn sbp-btn-primary sbp-btn-block" style={{ minHeight: 52 }}>
-                Unlock Parent Area
+                {t('Unlock Parent Area')}
               </button>
             </form>
             {isDefaultPin(family.controls.parentPinHash) && (
-              <p className="sbp-sub">First time here? Use the starting PIN 1234, then choose your own.</p>
+              <p className="sbp-sub">{t('First time here? Use the starting PIN 1234, then choose your own.')}</p>
             )}
           </div>
         </div>
@@ -466,7 +474,7 @@ export function ParentControls({
   const defaultPin = isDefaultPin(family.controls.parentPinHash);
   const allowedText = family.controls.bedtimeEnabled
     ? `${formatHour(family.controls.wakeHour).replace(':00', '')}–${formatHour(family.controls.bedtimeHour).replace(':00', '')}`
-    : 'Off';
+    : t('Off');
 
   // ---------- shared pieces ----------
   const childPicker = (extra?: ReactNode) => (
@@ -476,7 +484,7 @@ export function ParentControls({
       <ChevronDown aria-hidden="true" width={22} height={22} />
       {extra}
       <select
-        aria-label="Choose which child to view"
+        aria-label={t('Choose which child to view')}
         value={activeChild.id}
         onChange={(e) => onSwitchChild(e.target.value)}
       >
@@ -491,8 +499,8 @@ export function ParentControls({
 
   const pinAlert = defaultPin ? (
     <button type="button" className="sbp-alert" style={{ textAlign: 'left', cursor: 'pointer' }} onClick={() => goTo('account')}>
-      <strong>Please choose your own Parent PIN.</strong> The starting PIN 1234 is easy for children to guess. Set a new one under
-      Account &amp; Security.
+      <strong>{t('Please choose your own Parent PIN.')}</strong>{' '}
+      {t('The starting PIN 1234 is easy for children to guess. Set a new one under Account & Security.')}
     </button>
   ) : null;
 
@@ -511,12 +519,12 @@ export function ParentControls({
           { label: 'Screen time today', value: `${usedToday}/${limit} min`, Icon: Timer, color: '#2e6847' },
         ];
     return (
-      <section className="sbp-stats" aria-label="Summary">
+      <section className="sbp-stats" aria-label={t('Summary')}>
         {items.map(({ label, value, Icon, color, fill }) => (
           <div key={label} className={`sbp-stat ${flip ? 'is-flip' : ''}`}>
             <Icon aria-hidden="true" style={{ color }} fill={fill ? '#f6c544' : 'none'} />
             <div className="sbp-stat-text">
-              <span>{label}</span>
+              <span>{t(label)}</span>
               <strong>{value}</strong>
             </div>
           </div>
@@ -530,7 +538,7 @@ export function ParentControls({
       <div className="sbp-card-title">
         <h2>
           {title === 'Save progress across devices' && <Cloud aria-hidden="true" />}
-          {title}
+          {t(title)}
         </h2>
       </div>
       <div className="sbp-sync">
@@ -539,26 +547,26 @@ export function ParentControls({
           <p style={{ margin: 0, fontSize: 18 }}>
             {user
               ? cloudStatus === 'syncing'
-                ? 'Syncing…'
+                ? t('Syncing…')
                 : cloudStatus === 'error'
-                  ? 'Couldn’t sync — check your connection'
-                  : 'Synced to your Google account'
-              : 'Saved on this device'}
+                  ? t('Couldn’t sync — check your connection')
+                  : t('Synced to your Google account')
+              : t('Saved on this device')}
           </p>
           <p className="sbp-sub" style={{ fontSize: 14 }}>
             {user
-              ? `Signed in as ${user.email ?? 'Parent account'}`
-              : 'Sign in to keep reading progress, favorites and settings in sync across your devices.'}
+              ? t('Signed in as {email}', { email: user.email ?? t('Parent account') })
+              : t('Sign in to keep reading progress, favorites and settings in sync across your devices.')}
           </p>
           {cloudError && <p className="sbp-err">{cloudError}</p>}
         </div>
         {user ? (
           <button type="button" className="sbp-btn" onClick={() => void onSignOut()}>
-            <LogOut aria-hidden="true" /> Sign out
+            <LogOut aria-hidden="true" /> {t('Sign out')}
           </button>
         ) : (
           <button type="button" className="sbp-btn" onClick={() => void onSignIn()}>
-            <GoogleMark /> Sign in with Google
+            <GoogleMark /> {t('Sign in with Google')}
           </button>
         )}
       </div>
@@ -569,12 +577,12 @@ export function ParentControls({
     <section className="sbp-card">
       <div className="sbp-card-title">
         <h2>
-          <ShieldCheck aria-hidden="true" /> Parent security
+          <ShieldCheck aria-hidden="true" /> {t('Parent security')}
         </h2>
       </div>
       <div className="sbp-field-row">
         <label htmlFor="new-pin" className="sbp-label">
-          {defaultPin ? 'Choose a parent PIN' : 'Change parent PIN'}
+          {defaultPin ? t('Choose a parent PIN') : t('Change parent PIN')}
         </label>
         <div className="sbp-row-wrap" style={{ flexWrap: 'nowrap' }}>
           <input
@@ -590,17 +598,17 @@ export function ParentControls({
             placeholder="••••"
           />
           <button type="button" className="sbp-btn sbp-btn-soft" onClick={() => void handleUpdatePin()} disabled={newPin.length === 0}>
-            Update PIN
+            {t('Update PIN')}
           </button>
         </div>
       </div>
       <p className="sbp-sub" style={{ fontSize: 14 }}>
-        Use a 4-digit PIN to open the Parent Dashboard and its settings.
+        {t('Use a 4-digit PIN to open the Parent Dashboard and its settings.')}
       </p>
-      {defaultPin && <p className="sbp-err">You are still using the starting PIN 1234, which anyone can guess.</p>}
+      {defaultPin && <p className="sbp-err">{t('You are still using the starting PIN 1234, which anyone can guess.')}</p>}
       {pinMessage && <p className={pinMessage.ok ? 'sbp-ok' : 'sbp-err'}>{pinMessage.ok && <CheckCircle2 aria-hidden="true" />}{pinMessage.text}</p>}
       <button type="button" className="sbp-btn" style={{ marginTop: 14 }} onClick={() => setUnlocked(false)}>
-        <Lock aria-hidden="true" /> Lock dashboard
+        <Lock aria-hidden="true" /> {t('Lock dashboard')}
       </button>
     </section>
   );
@@ -609,11 +617,11 @@ export function ParentControls({
     <section className="sbp-row-wrap">
       {!confirmResetAll ? (
         <button type="button" className="sbp-btn sbp-btn-danger" onClick={() => setConfirmResetAll(true)}>
-          <Trash2 aria-hidden="true" /> Reset reading progress
+          <Trash2 aria-hidden="true" /> {t('Reset reading progress')}
         </button>
       ) : (
         <>
-          <span style={{ fontWeight: 700 }}>Clear all of {firstName}’s stars, stories and badges? This can’t be undone.</span>
+          <span style={{ fontWeight: 700 }}>{t('Clear all of {name}’s stars, stories and badges? This can’t be undone.', { name: firstName })}</span>
           <button
             type="button"
             className="sbp-btn sbp-btn-danger"
@@ -622,10 +630,10 @@ export function ParentControls({
               setConfirmResetAll(false);
             }}
           >
-            Yes, reset
+            {t('Yes, reset')}
           </button>
           <button type="button" className="sbp-btn" onClick={() => setConfirmResetAll(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
         </>
       )}
@@ -640,14 +648,14 @@ export function ParentControls({
           <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#e2a536" strokeWidth="2" aria-hidden="true">
             <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.2-4.4A8.4 8.4 0 1 1 21 11.5z" />
           </svg>
-          Family Talk Prompts
+          {t('Family Talk Prompts')}
         </h2>
         <select
           className="sbp-select"
           style={{ width: 'auto', minWidth: 240 }}
           value={talkStoryId}
           onChange={(e) => setTalkStoryId(e.target.value)}
-          aria-label="Choose a story for family talk prompts"
+          aria-label={t('Choose a story for family talk prompts')}
         >
           {BIBLE_STORIES.map((st) => (
             <option key={st.id} value={st.id}>
@@ -667,7 +675,7 @@ export function ParentControls({
           <p className="sbp-activity">
             <Sprout aria-hidden="true" />
             <span>
-              <strong>Family Activity:</strong> {talk.tinyAction}
+              <strong>{t('Family Activity:')}</strong> {talk.tinyAction}
             </span>
           </p>
           <img className="sbp-talk-art" src={flowerArt} alt="" aria-hidden="true" />
@@ -681,13 +689,13 @@ export function ParentControls({
     <>
       <div className="sbp-head">
         <div>
-          <h1>Parent Dashboard</h1>
-          <p>Guide their faith. Celebrate their growth.</p>
+          <h1>{t('Parent Dashboard')}</h1>
+          <p>{t('Guide their faith. Celebrate their growth.')}</p>
         </div>
         <div className="sbp-head-right">
           {childPicker(
             <small>
-              {family.children.length} of {MAX_CHILDREN} profiles
+              {t('{n} of {total} profiles', { n: family.children.length, total: MAX_CHILDREN })}
             </small>
           )}
           {family.children.length < MAX_CHILDREN && (
@@ -700,7 +708,7 @@ export function ParentControls({
                 goTo('profiles');
               }}
             >
-              <Plus aria-hidden="true" /> Add child
+              <Plus aria-hidden="true" /> {t('Add child')}
             </button>
           )}
         </div>
@@ -710,11 +718,11 @@ export function ParentControls({
       <section className="sbp-banner">
         <img className="sbp-banner-art" src={journeyArt} alt="" aria-hidden="true" />
         <div className="sbp-banner-copy">
-          <h2>{firstName}’s reading journey</h2>
-          <span className={`sbp-dot ${isAppLockedNow ? 'is-locked' : ''}`}>{isAppLockedNow ? 'Kids View is locked' : 'Kids View is open'}</span>
+          <h2>{t('{name}’s reading journey', { name: firstName })}</h2>
+          <span className={`sbp-dot ${isAppLockedNow ? 'is-locked' : ''}`}>{isAppLockedNow ? t('Kids View is locked') : t('Kids View is open')}</span>
           <div className="sbp-banner-row">
             <big>
-              {minutesLeft} min <span>left today</span>
+              {t('{n} min', { n: minutesLeft })} <span>{t('left today')}</span>
             </big>
             {isAppLockedNow ? (
               <button type="button" className="sbp-btn sbp-btn-goldline" onClick={() => void onResetTodayTime()}>
@@ -722,7 +730,7 @@ export function ParentControls({
               </button>
             ) : (
               <button type="button" className="sbp-btn sbp-btn-goldline" onClick={onLockNow}>
-                <Lock aria-hidden="true" /> Lock app now
+                <Lock aria-hidden="true" /> {t('Lock app now')}
               </button>
             )}
           </div>
@@ -734,13 +742,13 @@ export function ParentControls({
       <div className="sbp-grid-2">
         <section className="sbp-card">
           <div className="sbp-card-title">
-            <h2>Weekly screen time</h2>
+            <h2>{t('Weekly screen time')}</h2>
           </div>
           <div className="sbp-chart">
             <div className="sbp-chart-y" aria-hidden="true">
               {[0, 1 / 3, 2 / 3, 1].map((f) => (
                 <span key={f} style={{ bottom: `${f * 100}%` }}>
-                  {Math.round(chartMax * f)} min
+                  {t('{n} min', { n: Math.round(chartMax * f) })}
                 </span>
               ))}
             </div>
@@ -749,12 +757,12 @@ export function ParentControls({
                 <div key={f} className="sbp-chart-grid" style={{ bottom: `${f * 100}%` }} />
               ))}
               <div className="sbp-chart-limit" style={{ bottom: `${(limit / chartMax) * 100}%` }}>
-                <em>Daily limit: {limit} min</em>
+                <em>{t('Daily limit: {n} min', { n: limit })}</em>
               </div>
               <div className="sbp-chart-bars">
                 {dailyTotals.map((d) => (
                   <div key={d.key} className={`sbp-chart-bar ${d.key === todayKey ? 'is-today' : ''}`}>
-                    <small>{d.minutes} min</small>
+                    <small>{t('{n} min', { n: d.minutes })}</small>
                     <i style={{ height: `${Math.min(100, (d.minutes / chartMax) * 100) * 0.82}%` }} />
                   </div>
                 ))}
@@ -763,30 +771,30 @@ export function ParentControls({
           </div>
           <div className="sbp-chart-x" aria-hidden="true">
             {dailyTotals.map((d) => (
-              <span key={d.key}>{d.key === todayKey ? 'Today' : d.label}</span>
+              <span key={d.key}>{d.key === todayKey ? t('Today') : d.label}</span>
             ))}
           </div>
           <p className="sr-only">
-            Minutes used over the last 7 days: {dailyTotals.map((d) => `${d.label} ${d.minutes}`).join(', ')}.
+            {t('Minutes used over the last 7 days:')} {dailyTotals.map((d) => `${d.label} ${d.minutes}`).join(', ')}.
           </p>
         </section>
 
         <section className="sbp-card">
           <div className="sbp-card-title">
-            <h2>Today’s controls</h2>
+            <h2>{t('Today’s controls')}</h2>
             <button type="button" className="sbp-link" onClick={() => goTo('screen')}>
-              <Settings aria-hidden="true" width={20} height={20} /> Settings
+              <Settings aria-hidden="true" width={20} height={20} /> {t('Settings')}
             </button>
           </div>
           <div className="sbp-rows">
             {[
-              { Icon: Clock, label: 'Daily limit', value: `${limit} min` },
+              { Icon: Clock, label: 'Daily limit', value: t('{n} min', { n: limit }) },
               { Icon: CalendarDays, label: 'Allowed hours', value: allowedText },
-              { Icon: Moon, label: 'Bedtime mode', value: family.readerPrefs.autoBedtimeEnabled ? 'On' : 'Off' },
+              { Icon: Moon, label: 'Bedtime mode', value: family.readerPrefs.autoBedtimeEnabled ? t('On') : t('Off') },
             ].map(({ Icon, label, value }) => (
               <button key={label} type="button" className="sbp-row" onClick={() => goTo('screen')}>
                 <Icon aria-hidden="true" />
-                <span>{label}</span>
+                <span>{t(label)}</span>
                 <b>{value}</b>
                 <ChevronRight aria-hidden="true" />
               </button>
@@ -798,30 +806,30 @@ export function ParentControls({
       <div className="sbp-grid-3">
         <section className="sbp-card">
           <div className="sbp-card-title">
-            <h2>Current theme</h2>
+            <h2>{t('Current theme')}</h2>
           </div>
           <div className="sbp-row-wrap" style={{ flexWrap: 'nowrap' }}>
             <img src={theme.name === 'Storybook' ? themeCardArt : theme.image} alt="" aria-hidden="true" style={{ width: '52%', maxWidth: 210, height: 'auto' }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <strong style={{ fontSize: 21, fontFamily: '"Sunbeam Fraunces",Georgia,serif' }}>{theme.name}</strong>
+              <strong style={{ fontSize: 21, fontFamily: '"Sunbeam Fraunces",Georgia,serif' }}>{t(theme.name)}</strong>
               <button type="button" className="sbp-btn" onClick={() => goTo('themes')}>
-                Change theme
+                {t('Change theme')}
               </button>
             </div>
           </div>
         </section>
         <section className="sbp-card">
           <div className="sbp-card-title">
-            <h2>Reading progress</h2>
+            <h2>{t('Reading progress')}</h2>
           </div>
           <p style={{ margin: '0 0 12px', fontSize: 20 }}>
-            {completedCount} of {BIBLE_STORIES.length}
+            {t('{n} of {total}', { n: completedCount, total: BIBLE_STORIES.length })}
           </p>
-          <div className="sbp-progress" role="progressbar" aria-valuemin={0} aria-valuemax={BIBLE_STORIES.length} aria-valuenow={completedCount} aria-label="Stories completed">
+          <div className="sbp-progress" role="progressbar" aria-valuemin={0} aria-valuemax={BIBLE_STORIES.length} aria-valuenow={completedCount} aria-label={t('Stories completed')}>
             <i style={{ width: `${(completedCount / BIBLE_STORIES.length) * 100}%` }} />
           </div>
           <button type="button" className="sbp-link" style={{ marginTop: 18, fontSize: 18 }} onClick={() => goTo('progress')}>
-            View progress <ChevronRight aria-hidden="true" width={20} height={20} />
+            {t('View progress')} <ChevronRight aria-hidden="true" width={20} height={20} />
           </button>
         </section>
         {syncCard('Sync across devices')}
@@ -833,12 +841,12 @@ export function ParentControls({
     <>
       <div className="sbp-head">
         <div>
-          <h1>Child profiles</h1>
-          <p>Each child has their own stars, stories, quiz scores and daily limit.</p>
+          <h1>{t('Child profiles')}</h1>
+          <p>{t('Each child has their own stars, stories, quiz scores and daily limit.')}</p>
         </div>
         {family.children.length < MAX_CHILDREN && !addingSibling && (
           <button type="button" className="sbp-btn sbp-btn-primary" style={{ minHeight: 52 }} onClick={() => setAddingSibling(true)}>
-            <Plus aria-hidden="true" /> Add child
+            <Plus aria-hidden="true" /> {t('Add child')}
           </button>
         )}
       </div>
@@ -846,11 +854,11 @@ export function ParentControls({
       {addingSibling && (
         <form className="sbp-card" onSubmit={(e) => void handleCreateSibling(e)}>
           <div className="sbp-card-title">
-            <h2>Add a child</h2>
+            <h2>{t('Add a child')}</h2>
           </div>
           <div className="sbp-two" style={{ marginTop: 0 }}>
             <label>
-              Child’s name
+              {t('Child’s name')}
               <input
                 className="sbp-input"
                 type="text"
@@ -858,12 +866,12 @@ export function ParentControls({
                 required
                 value={siblingName}
                 onChange={(e) => setSiblingName(e.target.value)}
-                placeholder="e.g. Maya"
+                placeholder={t('e.g. Maya')}
                 autoFocus
               />
             </label>
             <label>
-              Daily limit: {siblingLimit} min
+              {t('Daily limit: {n} min', { n: siblingLimit })}
               <input
                 type="range"
                 min={5}
@@ -876,7 +884,7 @@ export function ParentControls({
             </label>
           </div>
           <p className="sbp-label" style={{ margin: '18px 0 8px', fontSize: 15 }}>
-            Color
+            {t('Color')}
           </p>
           <div className="sbp-swatches">
             {AVATAR_COLORS.map((c) => (
@@ -886,7 +894,7 @@ export function ParentControls({
             ))}
           </div>
           <p className="sbp-label" style={{ margin: '16px 0 8px', fontSize: 15 }}>
-            Badge
+            {t('Badge')}
           </p>
           <div className="sbp-swatches">
             {AVATAR_ICONS.map((ic) => (
@@ -897,7 +905,7 @@ export function ParentControls({
           </div>
           <div className="sbp-row-wrap" style={{ marginTop: 20 }}>
             <button type="submit" className="sbp-btn sbp-btn-primary">
-              Create profile
+              {t('Create profile')}
             </button>
             <button
               type="button"
@@ -907,7 +915,7 @@ export function ParentControls({
                 setSiblingName('');
               }}
             >
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </form>
@@ -922,33 +930,33 @@ export function ParentControls({
               <div className="sbp-profile-top">
                 <ChildAvatar color={child.avatarColor} icon={child.avatarIcon} size="lg" />
                 <h3 style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{child.name}</h3>
-                {isActive && <span className="sbp-chip">Viewing</span>}
+                {isActive && <span className="sbp-chip">{t('Viewing')}</span>}
               </div>
               <div className="sbp-profile-meta">
                 <div>
                   <b>{child.totalStars}</b>
-                  <span>stars</span>
+                  <span>{t('stars')}</span>
                 </div>
                 <div>
                   <b>
                     {done}/{BIBLE_STORIES.length}
                   </b>
-                  <span>stories</span>
+                  <span>{t('stories')}</span>
                 </div>
                 <div>
                   <b>{child.dailyLimitMinutes}</b>
-                  <span>min/day</span>
+                  <span>{t('min/day')}</span>
                 </div>
               </div>
               <div className="sbp-row-wrap">
                 {!isActive && (
                   <button type="button" className="sbp-btn sbp-btn-soft" onClick={() => onSwitchChild(child.id)}>
-                    View {child.name.split(' ')[0]}
+                    {t('View {name}', { name: child.name.split(' ')[0] })}
                   </button>
                 )}
                 {isActive && (
                   <button type="button" className="sbp-btn sbp-btn-soft" onClick={() => goTo('screen')}>
-                    Edit settings
+                    {t('Edit settings')}
                   </button>
                 )}
                 {family.children.length > 1 &&
@@ -962,15 +970,15 @@ export function ParentControls({
                           setConfirmRemove(null);
                         }}
                       >
-                        Yes, remove
+                        {t('Yes, remove')}
                       </button>
                       <button type="button" className="sbp-btn" onClick={() => setConfirmRemove(null)}>
-                        Keep
+                        {t('Keep')}
                       </button>
                     </>
                   ) : (
-                    <button type="button" className="sbp-btn sbp-btn-danger" aria-label={`Remove ${child.name}`} onClick={() => setConfirmRemove(child.id)}>
-                      <Trash2 aria-hidden="true" /> Remove
+                    <button type="button" className="sbp-btn sbp-btn-danger" aria-label={t('Remove {name}', { name: child.name })} onClick={() => setConfirmRemove(child.id)}>
+                      <Trash2 aria-hidden="true" /> {t('Remove')}
                     </button>
                   ))}
               </div>
@@ -979,7 +987,7 @@ export function ParentControls({
         })}
       </div>
       <p className="sbp-sub">
-        {family.children.length} of {MAX_CHILDREN} profiles used.
+        {t('{n} of {total} profiles used.', { n: family.children.length, total: MAX_CHILDREN })}
       </p>
     </>
   );
@@ -991,11 +999,11 @@ export function ParentControls({
     <>
       <div className="sbp-head" style={{ justifyContent: 'flex-start', gap: '16px 40px' }}>
         <div>
-          <h1>Screen time &amp; access</h1>
+          <h1>{t('Screen time & access')}</h1>
           <Swash />
         </div>
         <div className="sbp-row-wrap">
-          <span className="sbp-label">Child:</span>
+          <span className="sbp-label">{t('Child:')}</span>
           {childPicker()}
         </div>
       </div>
@@ -1005,16 +1013,16 @@ export function ParentControls({
           <Clock aria-hidden="true" />
           <div>
             <b>
-              {usedToday} minutes used <span>/ {limit} minute daily limit</span>
+              {t('{n} minutes used', { n: usedToday })} <span>/ {t('{n} minute daily limit', { n: limit })}</span>
             </b>
-            <div className="sbp-progress" role="progressbar" aria-label="Minutes used today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={usedToday}>
+            <div className="sbp-progress" role="progressbar" aria-label={t('Minutes used today')} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={usedToday}>
               <i style={{ width: `${Math.min(100, (usedToday / Math.max(1, limit)) * 100)}%` }} />
             </div>
           </div>
         </div>
-        <div className="sbp-strip-item">{minutesLeft} min remaining</div>
+        <div className="sbp-strip-item">{t('{n} min remaining', { n: minutesLeft })}</div>
         <div className="sbp-strip-item">
-          <Monitor aria-hidden="true" /> {isAppLockedNow ? 'Kids View is locked' : 'Kids View is open'}
+          <Monitor aria-hidden="true" /> {isAppLockedNow ? t('Kids View is locked') : t('Kids View is open')}
         </div>
         <div>
           {isAppLockedNow ? (
@@ -1023,7 +1031,7 @@ export function ParentControls({
             </button>
           ) : (
             <button type="button" className="sbp-btn sbp-btn-gold" onClick={onLockNow}>
-              <Lock aria-hidden="true" /> Lock app now
+              <Lock aria-hidden="true" /> {t('Lock app now')}
             </button>
           )}
         </div>
@@ -1039,13 +1047,13 @@ export function ParentControls({
           <div className="sbp-section">
             <div className="sbp-section-head">
               <h2>
-                <Clock aria-hidden="true" /> Daily screen-time limit
+                <Clock aria-hidden="true" /> {t('Daily screen-time limit')}
               </h2>
             </div>
-            <p className="sbp-sub">Set how long {firstName} can use Sunbeam Bible each day.</p>
+            <p className="sbp-sub">{t('Set how long {name} can use Sunbeam Bible each day.', { name: firstName })}</p>
             <div className="sbp-slider" style={{ ['--pct' as string]: `${pct}%` }}>
               <span className="sbp-slider-bubble" style={{ left: `calc(${pct}% + ${16 - pct * 0.32}px)` }}>
-                {dailyLimit} min
+                {t('{n} min', { n: dailyLimit })}
               </span>
               <input
                 type="range"
@@ -1053,7 +1061,7 @@ export function ParentControls({
                 max={LIMIT_STOPS.length - 1}
                 step={1}
                 value={stopIndex}
-                aria-label="Daily screen-time limit"
+                aria-label={t('Daily screen-time limit')}
                 aria-valuetext={`${dailyLimit} minutes`}
                 onChange={(e) => setDailyLimit(LIMIT_STOPS[Number(e.target.value)])}
               />
@@ -1067,7 +1075,7 @@ export function ParentControls({
                   style={{ left: `calc(${(i / (LIMIT_STOPS.length - 1)) * 100}% + ${16 - (i / (LIMIT_STOPS.length - 1)) * 32}px)` }}
                   onClick={() => setDailyLimit(s)}
                 >
-                  {s} min
+                  {t('{n} min', { n: s })}
                 </button>
               ))}
             </div>
@@ -1076,14 +1084,14 @@ export function ParentControls({
           <div className="sbp-section">
             <div className="sbp-section-head">
               <h2>
-                <CalendarDays aria-hidden="true" /> Allowed hours
+                <CalendarDays aria-hidden="true" /> {t('Allowed hours')}
               </h2>
               <Switch on={bedtimeEnabled} onChange={setBedtimeEnabled} label="Allowed hours" />
             </div>
-            <p className="sbp-sub">Choose a daily window when {firstName} can use Sunbeam Bible.</p>
+            <p className="sbp-sub">{t('Choose a daily window when {name} can use Sunbeam Bible.', { name: firstName })}</p>
             <div className="sbp-two">
               <label>
-                Start time
+                {t('Start time')}
                 <select className="sbp-select" value={wakeHour} disabled={!bedtimeEnabled} onChange={(e) => setWakeHour(Number(e.target.value))}>
                   {[5, 6, 7, 8, 9, 10, 11, 12].map((h) => (
                     <option key={h} value={h}>
@@ -1093,7 +1101,7 @@ export function ParentControls({
                 </select>
               </label>
               <label>
-                End time
+                {t('End time')}
                 <select className="sbp-select" value={bedtimeHour} disabled={!bedtimeEnabled} onChange={(e) => setBedtimeHour(Number(e.target.value))}>
                   {[17, 18, 19, 20, 21, 22].map((h) => (
                     <option key={h} value={h}>
@@ -1108,7 +1116,7 @@ export function ParentControls({
           <div className="sbp-section">
             <div className="sbp-section-head">
               <h2>
-                <Moon aria-hidden="true" /> Auto bedtime story mode
+                <Moon aria-hidden="true" /> {t('Auto bedtime story mode')}
               </h2>
               <Switch
                 on={family.readerPrefs.autoBedtimeEnabled}
@@ -1116,12 +1124,12 @@ export function ParentControls({
                 label="Auto bedtime story mode"
               />
             </div>
-            <p className="sbp-sub">Turns on a warm amber reader and muted sound during bedtime hours.</p>
+            <p className="sbp-sub">{t('Turns on a warm amber reader and muted sound during bedtime hours.')}</p>
             {family.readerPrefs.autoBedtimeEnabled && (
               <>
                 <div className="sbp-two">
                   <label>
-                    Dim colors after
+                    {t('Dim colors after')}
                     <select
                       className="sbp-select"
                       value={family.readerPrefs.autoBedtimeStartHour}
@@ -1135,7 +1143,7 @@ export function ParentControls({
                     </select>
                   </label>
                   <label>
-                    Brighten again at
+                    {t('Brighten again at')}
                     <select
                       className="sbp-select"
                       value={family.readerPrefs.autoBedtimeEndHour}
@@ -1151,15 +1159,15 @@ export function ParentControls({
                 </div>
                 <p className="sbp-note">
                   {isWithinBedtimeWindow(new Date().getHours(), family.readerPrefs.autoBedtimeStartHour, family.readerPrefs.autoBedtimeEndHour)
-                    ? 'Bedtime mode is on right now.'
-                    : `Switches on between ${formatHour(family.readerPrefs.autoBedtimeStartHour)} and ${formatHour(family.readerPrefs.autoBedtimeEndHour)}.`}
+                    ? t('Bedtime mode is on right now.')
+                    : t('Switches on between {start} and {end}.', { start: formatHour(family.readerPrefs.autoBedtimeStartHour), end: formatHour(family.readerPrefs.autoBedtimeEndHour) })}
                 </p>
               </>
             )}
           </div>
 
           <button type="submit" className="sbp-btn sbp-btn-primary sbp-btn-block" style={{ minHeight: 54, fontSize: 18 }}>
-            Save settings
+            {t('Save settings')}
           </button>
           {saveMessage && (
             <p className="sbp-ok" style={{ marginTop: 10 }}>
@@ -1172,42 +1180,42 @@ export function ParentControls({
           <section className="sbp-card">
             <div className="sbp-card-title">
               <h2>
-                <BookOpen aria-hidden="true" /> Reading preferences
+                <BookOpen aria-hidden="true" /> {t('Reading preferences')}
               </h2>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="sbp-field-row">
                 <label htmlFor="child-name-input" className="sbp-label">
-                  Child nickname
+                  {t('Child nickname')}
                 </label>
                 <input id="child-name-input" className="sbp-input" type="text" maxLength={40} value={childName} onChange={(e) => setChildName(e.target.value)} />
               </div>
               <div className="sbp-field-row">
                 <label htmlFor="voice-select" className="sbp-label">
-                  Storyteller voice
+                  {t('Storyteller voice')}
                 </label>
                 <select id="voice-select" className="sbp-select" value={narrationVoice} onChange={(e) => setNarrationVoice(e.target.value as NarrationVoice)}>
                   {VOICES.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.label}
+                      {t(v.label)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="sbp-field-row">
-                <span className="sbp-label">Theme</span>
+                <span className="sbp-label">{t('Theme')}</span>
                 <div className="sbp-row-wrap" style={{ flexWrap: 'nowrap' }}>
                   <img src={theme.image} alt="" aria-hidden="true" style={{ width: 150, height: 64, objectFit: 'cover', borderRadius: 10 }} />
                   <div>
-                    <div style={{ fontSize: 17 }}>{theme.name}</div>
+                    <div style={{ fontSize: 17 }}>{t(theme.name)}</div>
                     <button type="button" className="sbp-link" onClick={() => goTo('themes')}>
-                      Change theme
+                      {t('Change theme')}
                     </button>
                   </div>
                 </div>
               </div>
               <p className="sbp-sub" style={{ fontSize: 14 }}>
-                The nickname and voice are saved with <strong>Save settings</strong>.
+                {t('The nickname and voice are saved with')} <strong>{t('Save settings')}</strong>.
               </p>
             </div>
           </section>
@@ -1223,66 +1231,66 @@ export function ParentControls({
     <>
       <div className="sbp-head">
         <div>
-          <h1>Choose a theme</h1>
+          <h1>{t('Choose a theme')}</h1>
           <Swash />
-          <p>Make {firstName}’s Bible world feel like home.</p>
+          <p>{t('Make {name}’s Bible world feel like home.', { name: firstName })}</p>
         </div>
         {childPicker()}
       </div>
 
       <div className="sbp-grid-2" style={{ gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)' }}>
         <div className="sbp-stack">
-          <div className="sbp-themes" role="radiogroup" aria-label="Themes">
-            {THEMES.map((t) => {
-              const current = t.name === chosen;
+          <div className="sbp-themes" role="radiogroup" aria-label={t('Themes')}>
+            {THEMES.map((th) => {
+              const current = th.name === chosen;
               return (
                 <button
-                  key={t.id}
+                  key={th.id}
                   type="button"
                   role="radio"
                   aria-checked={current}
                   className={`sbp-theme ${current ? 'is-current' : ''}`}
-                  onClick={() => { choose(t.name); report(''); }}
+                  onClick={() => { choose(th.name); report(''); }}
                 >
-                  <img src={t.art} alt="" aria-hidden="true" />
+                  <img src={th.art} alt="" aria-hidden="true" />
                   <span className="sbp-theme-name">
                     <i aria-hidden="true">{current && <Check width={16} height={16} strokeWidth={3} />}</i>
-                    {t.name}
+                    {t(th.name)}
                   </span>
-                  {t.name === theme.name && <span className="sbp-theme-pill">Current theme</span>}
+                  {th.name === theme.name && <span className="sbp-theme-pill">{t('Current theme')}</span>}
                 </button>
               );
             })}
           </div>
           <label className="flex items-center gap-3">
             <input type="checkbox" checked={allowChoice} onChange={e => { allow(e.target.checked); report(''); }} />
-            Let {firstName} choose a theme in Kids View
+            {t('Let {name} choose a theme in Kids View', { name: firstName })}
           </label>
           <button type="button" className="sbp-btn sbp-btn-primary" onClick={() => {
             const stored = theme.save({name:chosen, allowed:allowChoice});
-            report(stored ? 'Theme saved on this device.' : 'Applied for this session only. Storage unavailable.');
-          }}>Save theme</button>
-          <p role="status" className="sbp-sub">{themeMessage || 'Themes are saved for each reader on this device.'}</p>
+            report(stored ? t('Theme saved on this device.') : t('Applied for this session only. Storage unavailable.'));
+          }}>{t('Save theme')}</button>
+          <p role="status" className="sbp-sub">{themeMessage || t('Themes are saved for each reader on this device.')}</p>
         </div>
 
         <section className="sbp-card sbp-preview">
           <h2 style={{ fontSize: 19, fontFamily: '"Sunbeam Nunito",system-ui,sans-serif' }}>
-            Live preview: <span style={{ fontWeight: 500 }}>{firstName}’s homepage</span>
+            {t('Live preview:')} <span style={{ fontWeight: 500 }}>{t('{name}’s homepage', { name: firstName })}</span>
           </h2>
           <div className={`sbp-preview-frame ${previewBedtime ? 'is-bedtime' : ''}`} aria-hidden="true">
             <div className="sbp-preview-bar">
-              <img src={sunArt} alt="" /> Sunbeam Bible
+              <img src={sunArt} alt="" /> {t('Sunbeam Bible')}
             </div>
             <div className="sbp-preview-hero" style={{ backgroundImage: `url(${chosen === 'Storybook' ? heroArt : preview[1]})` }}>
               <div>
-                <strong>Hello, {firstName}!</strong>
+                <strong>{t('Hello, {name}!', { name: firstName })}</strong>
                 <span style={{background:preview[2]}}>
-                  <BookOpen width={15} height={15} /> Start reading
+                  <BookOpen width={15} height={15} /> {t('Start reading')}
                 </span>
               </div>
             </div>
             <div className="sbp-preview-stories">
-              <b>Bible Stories</b>
+              <b>{t('Bible Stories')}</b>
               <div>
                 {previewStories.map((s) => (
                   <figure key={s.id}>
@@ -1294,12 +1302,12 @@ export function ParentControls({
             </div>
           </div>
           <div className="sbp-seg">
-            <span>Preview:</span>
+            <span>{t('Preview:')}</span>
             <button type="button" aria-pressed={!previewBedtime} onClick={() => setPreviewBedtime(false)}>
-              <SunMedium aria-hidden="true" /> Light
+              <SunMedium aria-hidden="true" /> {t('Light')}
             </button>
             <button type="button" aria-pressed={previewBedtime} onClick={() => setPreviewBedtime(true)}>
-              <Moon aria-hidden="true" /> Bedtime
+              <Moon aria-hidden="true" /> {t('Bedtime')}
             </button>
           </div>
         </section>
@@ -1311,17 +1319,17 @@ export function ParentControls({
   const storyTable = (
     <section className="sbp-card">
       <div className="sbp-card-title">
-        <h2>Story breakdown</h2>
+        <h2>{t('Story breakdown')}</h2>
       </div>
       <div className="sbp-table-wrap">
         <table className="sbp-table">
           <thead>
             <tr>
-              <th>Story</th>
-              <th>Status</th>
-              <th className="sbp-hide-phone">Scenes</th>
-              <th className="sbp-hide-phone">Quiz</th>
-              <th>Stars</th>
+              <th>{t('Story')}</th>
+              <th>{t('Status')}</th>
+              <th className="sbp-hide-phone">{t('Scenes')}</th>
+              <th className="sbp-hide-phone">{t('Quiz')}</th>
+              <th>{t('Stars')}</th>
             </tr>
           </thead>
           <tbody>
@@ -1340,7 +1348,7 @@ export function ParentControls({
                   <td>
                     <span className={`sbp-status is-${status}`}>
                       {status === 'done' && <Check aria-hidden="true" strokeWidth={3} />}
-                      {status === 'done' ? 'Completed' : status === 'going' ? 'In progress' : 'Not started'}
+                      {status === 'done' ? t('Completed') : status === 'going' ? t('In progress') : t('Not started')}
                     </span>
                   </td>
                   <td className="sbp-hide-phone">
@@ -1366,7 +1374,7 @@ export function ParentControls({
           onClick={() => setShowAllStories((v) => !v)}
           aria-expanded={showAllStories}
         >
-          {showAllStories ? 'Show fewer stories' : `View all ${BIBLE_STORIES.length} stories`} <ArrowRight aria-hidden="true" />
+          {showAllStories ? t('Show fewer stories') : t('View all {n} stories', { n: BIBLE_STORIES.length })} <ArrowRight aria-hidden="true" />
         </button>
       )}
     </section>
@@ -1377,11 +1385,11 @@ export function ParentControls({
       <div className="sbp-progress-head">
         <img src={landscapeArt} alt="" aria-hidden="true" />
         <div>
-          <h1 style={{ fontSize: 'clamp(30px,3.2vw,44px)' }}>Reading progress &amp; awards</h1>
+          <h1 style={{ fontSize: 'clamp(30px,3.2vw,44px)' }}>{t('Reading progress & awards')}</h1>
           <div className="sbp-row-wrap">
             {childPicker()}
             <button type="button" className="sbp-btn" onClick={handleExportCsv}>
-              <Download aria-hidden="true" /> Export CSV
+              <Download aria-hidden="true" /> {t('Export CSV')}
             </button>
           </div>
         </div>
@@ -1401,13 +1409,13 @@ export function ParentControls({
     <>
       <div className="sbp-head">
         <div>
-          <h1>Awards &amp; family</h1>
+          <h1>{t('Awards & family')}</h1>
           <Swash />
-          <p>Celebrate {firstName}’s growth and talk about the stories together.</p>
+          <p>{t('Celebrate {name}’s growth and talk about the stories together.', { name: firstName })}</p>
         </div>
         {childPicker()}
       </div>
-      <section className="sbp-stats" aria-label="Achievements">
+      <section className="sbp-stats" aria-label={t('Achievements')}>
         {[
           { label: 'stories read', value: `${completedCount}/${BIBLE_STORIES.length}`, Icon: BookOpen, color: '#d39a2a' },
           { label: 'stars', value: `${family.totalStars}`, Icon: Star, color: '#e4a11b', fill: true },
@@ -1417,7 +1425,7 @@ export function ParentControls({
           <div key={label} className="sbp-stat is-flip">
             <Icon aria-hidden="true" style={{ color }} fill={fill ? '#f6c544' : 'none'} />
             <div className="sbp-stat-text">
-              <span>{label}</span>
+              <span>{t(label)}</span>
               <strong>{value}</strong>
             </div>
           </div>
@@ -1434,9 +1442,9 @@ export function ParentControls({
     <>
       <div className="sbp-head">
         <div>
-          <h1>Account &amp; security</h1>
+          <h1>{t('Account & security')}</h1>
           <Swash />
-          <p>Your PIN, cloud backup and family data.</p>
+          <p>{t('Your PIN, cloud backup and family data.')}</p>
         </div>
       </div>
       {pinAlert}
@@ -1446,14 +1454,14 @@ export function ParentControls({
       </div>
       <section className="sbp-card">
         <div className="sbp-card-title">
-          <h2>Reading data for {firstName}</h2>
+          <h2>{t('Reading data for {name}', { name: firstName })}</h2>
         </div>
         <p className="sbp-sub" style={{ marginBottom: 14 }}>
-          Download a report of every story, quiz and star, or start {firstName}’s reading journey over.
+          {t('Download a report of every story, quiz and star, or start {name}’s reading journey over.', { name: firstName })}
         </p>
         <div className="sbp-row-wrap">
           <button type="button" className="sbp-btn" onClick={handleExportCsv}>
-            <Download aria-hidden="true" /> Export CSV
+            <Download aria-hidden="true" /> {t('Export CSV')}
           </button>
         </div>
         <div style={{ marginTop: 16 }}>{resetCard}</div>
@@ -1468,7 +1476,7 @@ export function ParentControls({
       {header}
       <div className="sbp-shell">
         <aside className="sbp-side no-print">
-          <nav aria-label="Parent sections">
+          <nav aria-label={t('Parent sections')}>
             {SECTIONS.map(({ id, label, Icon }) => (
               <button
                 key={id}
@@ -1478,7 +1486,7 @@ export function ParentControls({
                 onClick={() => goTo(id)}
               >
                 <Icon aria-hidden="true" />
-                {label}
+                {t(label)}
               </button>
             ))}
           </nav>

@@ -36,6 +36,7 @@ import {
   StampBadgeArt,
 } from './StampBadgeArt';
 import { StickerArt } from './StickerArt';
+import { t, useLang } from '../i18n';
 
 interface ColoringGalleryProps {
   family: FamilyState;
@@ -237,6 +238,7 @@ export function ColoringGallery({
   onBackHome,
   onOpenStory,
 }: ColoringGalleryProps) {
+  useLang();
   const [filter, setFilter] = useState<FilterOption>('All');
   const [selectedId, setSelectedId] = useState<string>(() => {
     if (initialStoryId && BIBLE_STORIES.some((s) => s.id === initialStoryId)) {
@@ -385,8 +387,8 @@ export function ColoringGallery({
         .reverse()
         .find((b) => unlockedColoringStamps.has(b.id));
       const msg = latest
-        ? `New Stamp Unlocked: ${latest.name}! Tap Stamp Badge to place it!`
-        : 'You unlocked a new celebratory stamp badge!';
+        ? t('New Stamp Unlocked: {name}! Tap Stamp Badge to place it!', { name: t(latest.name) })
+        : t('You unlocked a new celebratory stamp badge!');
       setCelebrationBanner(msg);
       if (effectiveSound) playChimeSound('win');
       if (!family.readerPrefs.bedtimeMode) {
@@ -615,7 +617,7 @@ export function ColoringGallery({
     setStamps([]);
     setSelectedStampId(null);
     setHistory([]);
-    showTempNotice('Cleared the page — ready for a fresh masterpiece!');
+    showTempNotice(t('Cleared the page — ready for a fresh masterpiece!'));
   };
 
   const handlePrint = () => {
@@ -643,7 +645,7 @@ export function ColoringGallery({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showTempNotice(`Saved ${selectedStory.shortTitle} as a crisp SVG file!`);
+    showTempNotice(t('Saved {story} as a crisp SVG file!', { story: selectedStory.shortTitle }));
   };
 
   const handleDownloadPng = async () => {
@@ -652,7 +654,7 @@ export function ColoringGallery({
 
     const lineArtImg = await loadSvgElementToImage(svgEl);
     if (!lineArtImg) {
-      showTempNotice('Could not create PNG right now. Try Print Page or SVG.');
+      showTempNotice(t('Could not create PNG right now. Try Print Page or SVG.'));
       return;
     }
 
@@ -749,8 +751,8 @@ export function ColoringGallery({
     ctx.font = '600 24px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'right';
     const nameLabel = showChildName
-      ? `Colored by: ${family.controls.childName}`
-      : 'Colored by: ___________________';
+      ? t('Colored by: {name}', { name: family.controls.childName })
+      : `${t('Colored by:')} ___________________`;
     ctx.fillText(nameLabel, width - 84, 1024);
 
     ctx.fillStyle = '#64748B';
@@ -765,7 +767,7 @@ export function ColoringGallery({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    showTempNotice(`Saved ${selectedStory.shortTitle} with your colors & stamps (PNG)!`);
+    showTempNotice(t('Saved {story} with your colors & stamps (PNG)!', { story: selectedStory.shortTitle }));
   };
 
   const hasArt = Object.keys(fills).length > 0 || strokes.length > 0 || stamps.length > 0;
@@ -775,9 +777,9 @@ export function ColoringGallery({
       <header className="craft-heading no-print">
         <img src={paletteArt} alt="" />
         <div>
-          <h1>Coloring studio</h1>
+          <h1>{t('Coloring studio')}</h1>
           <button onClick={onBackHome} className="inline-flex items-center gap-2 text-sm font-bold">
-            <ArrowLeft size={16} /> Back to stories
+            <ArrowLeft size={16} /> {t('Back to stories')}
           </button>
         </div>
         <div className="craft-actions">
@@ -787,7 +789,7 @@ export function ColoringGallery({
               className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-600 text-white text-sm font-bold hover:bg-sky-700 active:scale-95 transition-all cursor-pointer min-h-[46px]"
             >
               <Printer className="w-4 h-4" />
-              Print Page
+              {t('Print Page')}
             </button>
             <button
               type="button"
@@ -795,7 +797,7 @@ export function ColoringGallery({
               className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border border-slate-200 text-slate-800 text-sm font-semibold hover:bg-amber-50 hover:border-amber-300 transition-colors cursor-pointer min-h-[46px]"
             >
               <FileImage className="w-4 h-4 text-amber-600" />
-              Save PNG
+              {t('Save PNG')}
             </button>
             <button
               type="button"
@@ -803,7 +805,7 @@ export function ColoringGallery({
               className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border border-slate-200 text-slate-800 text-sm font-semibold hover:bg-sky-50 hover:border-sky-300 transition-colors cursor-pointer min-h-[46px]"
             >
               <Download className="w-4 h-4 text-sky-600" />
-              SVG
+              {t('SVG')}
             </button>
           </div>
       </header>
@@ -823,14 +825,14 @@ export function ColoringGallery({
               }}
               className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer whitespace-nowrap"
             >
-              Open Stamps
+              {t('Open Stamps')}
             </button>
           </div>
         )}
 
       <div className="craft-layout paint-layout">
         <aside className="no-print craft-paper paint-tools">
-          <h2>My tools</h2>
+          <h2>{t('My tools')}</h2>
           <div className="tool-controls">
             <div className="paint-modes">
               <button
@@ -844,7 +846,7 @@ export function ColoringGallery({
                 }`}
               >
                 <PaintBucket className="w-4 h-4" />
-                Paint Bucket
+                {t('Paint Bucket')}
               </button>
               <button
                 type="button"
@@ -857,7 +859,7 @@ export function ColoringGallery({
                 }`}
               >
                 <Pencil className="w-4 h-4" />
-                Crayon
+                {t('Crayon')}
               </button>
               <button
                 type="button"
@@ -870,7 +872,7 @@ export function ColoringGallery({
                 }`}
               >
                 <Stamp className="w-4 h-4" />
-                Stamps
+                {t('Stamps')}
               </button>
               <button
                 type="button"
@@ -883,7 +885,7 @@ export function ColoringGallery({
                 }`}
               >
                 <Eraser className="w-4 h-4" />
-                Eraser
+                {t('Eraser')}
               </button>
 
               {(tool === 'crayon' || tool === 'eraser') && (
@@ -902,7 +904,7 @@ export function ColoringGallery({
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      {b.label}
+                      {t(b.label)}
                     </button>
                   ))}
                 </div>
@@ -917,7 +919,7 @@ export function ColoringGallery({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-h-[40px]"
               >
                 <Undo2 className="w-4 h-4" />
-                Undo
+                {t('Undo')}
               </button>
               <button
                 type="button"
@@ -926,7 +928,7 @@ export function ColoringGallery({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-orange-200 text-orange-700 text-xs sm:text-sm font-semibold hover:bg-orange-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-h-[40px]"
               >
                 <Trash2 className="w-4 h-4" />
-                Clear
+                {t('Clear')}
               </button>
               <button
                 type="button"
@@ -938,7 +940,7 @@ export function ColoringGallery({
                 }`}
               >
                 <Sparkles className="w-4 h-4" />
-                {softHint ? 'Hints: On' : 'Color Hint'}
+                {softHint ? t('Hints: On') : t('Color Hint')}
               </button>
               <button
                 type="button"
@@ -949,7 +951,7 @@ export function ColoringGallery({
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                {showChildName ? `By: ${family.controls.childName}` : 'Blank Name'}
+                {showChildName ? t('By: {name}', { name: family.controls.childName }) : t('Blank Name')}
               </button>
               <button
                 type="button"
@@ -957,7 +959,7 @@ export function ColoringGallery({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-sky-50 hover:text-sky-800 cursor-pointer min-h-[40px]"
               >
                 <BookOpen className="w-4 h-4" />
-                Story
+                {t('Story')}
               </button>
             </div>
           </div>
@@ -965,16 +967,16 @@ export function ColoringGallery({
           {/* Color Palette OR Stamp Badge & Sticker Tray */}
           {tool !== 'stamp' ? (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Color palette">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Color palette')}>
                 {CRAYON_PALETTE.map((swatch, idx) => {
                   const selected = activeColor === swatch.hex && tool !== 'eraser';
                   return (
                     <button
                       key={swatch.hex}
                       type="button"
-                      title={swatch.label}
+                      title={t(swatch.label)}
                       aria-pressed={selected}
-                      aria-label={`Choose ${swatch.label}`}
+                      aria-label={t('Choose {color}', { color: t(swatch.label) })}
                       onClick={() => handlePickColor(swatch.hex, idx)}
                       className={`w-9 h-9 rounded-full border-2 transition-transform cursor-pointer ${
                         selected
@@ -993,11 +995,11 @@ export function ColoringGallery({
                 {downloadStatus ? (
                   <span className="font-semibold text-emerald-700">{downloadStatus}</span>
                 ) : tool === 'fill' ? (
-                  'Tap a shape to fill it.'
+                  t('Tap a shape to fill it.')
                 ) : tool === 'crayon' ? (
-                  'Drag your crayon across the page.'
+                  t('Drag your crayon across the page.')
                 ) : (
-                  'Drag over crayon marks to erase them.'
+                  t('Drag over crayon marks to erase them.')
                 )}
               </p>
             </div>
@@ -1005,7 +1007,7 @@ export function ColoringGallery({
             <div className="space-y-3 pt-3 border-t border-slate-100">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-emerald-800">
-                  Pick a stamp, then tap your picture.
+                  {t('Pick a stamp, then tap your picture.')}
                 </p>
                 {downloadStatus && (
                   <span className="text-xs font-semibold text-emerald-700">{downloadStatus}</span>
@@ -1046,10 +1048,10 @@ export function ColoringGallery({
                         )}
                       </div>
                       <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                        {badge.name}
+                        {t(badge.name)}
                       </span>
                       <span className="text-[10px] text-slate-500 leading-tight">
-                        {unlocked ? 'Ready!' : badge.unlockLabel}
+                        {unlocked ? t('Ready!') : t(badge.unlockLabel)}
                       </span>
                     </button>
                   );
@@ -1069,7 +1071,7 @@ export function ColoringGallery({
                         <button
                           key={stk.id}
                           type="button"
-                          title={`Stamp ${stk.name}`}
+                          title={t('Stamp {name}', { name: t(stk.name) })}
                           onClick={() => {
                             setActiveStamp({ id: stk.id, kind: 'sticker' });
                             if (effectiveSound) playCrayonPickSound(idx);
@@ -1148,7 +1150,7 @@ export function ColoringGallery({
               className={`absolute inset-0 w-full h-full touch-none ${
                 tool === 'fill' || tool === 'stamp' ? 'pointer-events-none' : 'cursor-crosshair'
               }`}
-              aria-label="Freehand crayon drawing layer"
+              aria-label={t('Freehand crayon drawing layer')}
             />
 
             {/* Stamped celebratory badges & stickers layer */}
@@ -1182,7 +1184,7 @@ export function ColoringGallery({
                   {isSelected && (
                     <button
                       type="button"
-                      aria-label="Remove stamp"
+                      aria-label={t('Remove stamp')}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleRemoveStamp(sp.id);
@@ -1203,11 +1205,11 @@ export function ColoringGallery({
                 &ldquo;{selectedStory.memoryVerse}&rdquo;
               </p>
               <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                {selectedStory.memoryReference} · Sunbeam Bible Coloring Page
+                {selectedStory.memoryReference} · {t('Sunbeam Bible Coloring Page')}
               </p>
             </div>
             <div className="text-sm font-semibold text-slate-700 shrink-0">
-              Colored by:{' '}
+              {t('Colored by:')}{' '}
               {showChildName ? (
                 <span className="inline-block border-b-2 border-slate-400 min-w-[140px] pb-0.5 px-1 font-display text-slate-900">
                   {family.controls.childName}
@@ -1227,16 +1229,16 @@ export function ColoringGallery({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-bold text-slate-900">
-              All {BIBLE_STORIES.length} Coloring Pages
+              {t('All {n} Coloring Pages', { n: BIBLE_STORIES.length })}
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Tap any picture to open it — your saved colors and stamp badges come right back.
+              {t('Tap any picture to open it — your saved colors and stamp badges come right back.')}
             </p>
           </div>
 
           <div
             role="tablist"
-            aria-label="Filter coloring pages by Testament"
+            aria-label={t('Filter coloring pages by Testament')}
             className="craft-filters"
           >
             {(['All', 'Old Testament', 'New Testament'] as FilterOption[]).map((tab) => {
@@ -1254,7 +1256,7 @@ export function ColoringGallery({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {tab === 'All' ? 'All Pages' : tab}
+                  {tab === 'All' ? t('All Pages') : t(tab)}
                 </button>
               );
             })}
@@ -1299,7 +1301,7 @@ export function ColoringGallery({
                   </div>
                   {hasSavedColors && (
                     <span className="text-[11px] font-semibold text-emerald-700 shrink-0 tabular-nums">
-                      {(info?.stampCount ?? 0) > 0 ? `${info.stampCount}★` : 'Saved'}
+                      {(info?.stampCount ?? 0) > 0 ? `${info.stampCount}★` : t('Saved')}
                     </span>
                   )}
                 </div>

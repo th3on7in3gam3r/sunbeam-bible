@@ -147,8 +147,8 @@ function SunbeamBibleApp() {
         setCloudStatus('error');
         setCloudError(
           err instanceof Error
-            ? 'Could not sync right now. Changes remain safely saved on this device.'
-            : 'Cloud sync failed.'
+            ? t('Could not sync right now. Changes remain safely saved on this device.')
+            : t('Cloud sync failed.')
         );
       }
     });
@@ -230,14 +230,14 @@ function SunbeamBibleApp() {
     Math.ceil(family.controls.dailyLimitMinutes + bonusMinutes - family.todayMinutesUsed)
   );
   const lockStatusText = manualLock
-    ? 'Manually paused by parent'
+    ? t('Manually paused by parent')
     : isTooEarly
-      ? `Before allowed opening time (${family.controls.wakeHour}:00)`
+      ? t('Before allowed opening time ({time})', { time: `${family.controls.wakeHour}:00` })
       : isBedtime
-        ? `After bedtime limit (${family.controls.bedtimeHour}:00)`
+        ? t('After bedtime limit ({time})', { time: `${family.controls.bedtimeHour}:00` })
         : isLimitReached
-          ? 'Daily screen-time limit reached'
-          : `${remainingToday} min remaining today`;
+          ? t('Daily screen-time limit reached')
+          : t('{n} min remaining today', { n: remainingToday });
 
   const navigateTo = (nextView: AppView) => {
     setView(nextView);
@@ -620,7 +620,7 @@ function SunbeamBibleApp() {
         setCloudStatus('synced');
       } catch {
         setCloudStatus('error');
-        setCloudError('Could not save settings to cloud right now.');
+        setCloudError(t('Could not save settings to cloud right now.'));
       }
     }
   };
@@ -686,7 +686,7 @@ function SunbeamBibleApp() {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       setCloudStatus('error');
-      setCloudError(err instanceof Error ? err.message : 'Sign-in was cancelled.');
+      setCloudError(err instanceof Error ? err.message : t('Sign-in was cancelled.'));
     }
   };
 
@@ -747,7 +747,7 @@ function SunbeamBibleApp() {
 
       <main className="flex-1">
         {view === 'home' && theme.allowed && <details key={theme.key} className="theme-quick">
-          <summary>My themes · {theme.name}</summary>
+          <summary>{t('My themes')} · {t(theme.name)}</summary>
           <Themes state={theme} />
         </details>}
         <Suspense fallback={<PageLoading dark={isDarkShell} />}>

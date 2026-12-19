@@ -3,6 +3,7 @@ import { Download, Printer } from 'lucide-react';
 import { BIBLE_STORIES } from '../data/stories';
 import { FamilyState } from '../types/bible';
 import certificateArt from '../assets/parent/certificate.webp';
+import { t, useLang } from '../i18n';
 
 const AWARD_TITLES = [
   'Bright Bible Explorer',
@@ -29,17 +30,22 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 export function PrintableAward({ family }: PrintableAwardProps) {
+  const lang = useLang();
   const [awardTitle, setAwardTitle] = useState(AWARD_TITLES[0]);
-  const [parentNote, setParentNote] = useState('You’re growing in God’s Word! Keep exploring His amazing story!');
+  const [parentNote, setParentNote] = useState(() => t('You’re growing in God’s Word! Keep exploring His amazing story!'));
 
   const childName = family.controls.childName;
   const completedStories = BIBLE_STORIES.filter((s) => family.storyProgress[s.id]?.completed).length;
   const versesSolved = new Set(family.completedVerseIds).size;
-  const dateLabel = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  // Kiswahili month names; browsers have no Luganda month names, so Luganda uses numbers.
+  const dateLabel =
+    lang === 'lg'
+      ? new Date().toLocaleDateString('en-GB')
+      : new Date().toLocaleDateString(lang === 'sw' ? 'sw' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const stats = [
-    { value: completedStories, label: 'stories' },
-    { value: family.totalStars, label: 'stars' },
-    { value: versesSolved, label: 'verses' },
+    { value: completedStories, label: t('stories') },
+    { value: family.totalStars, label: t('stars') },
+    { value: versesSolved, label: t('verses') },
   ];
 
   const handleDownloadPng = async () => {
@@ -63,11 +69,11 @@ export function PrintableAward({ family }: PrintableAwardProps) {
 
     ctx.fillStyle = ink;
     ctx.font = `700 92px ${serif}`;
-    ctx.fillText(awardTitle, W / 2, 205, W * 0.66);
+    ctx.fillText(t(awardTitle), W / 2, 205, W * 0.66);
 
     ctx.fillStyle = '#3c4a3f';
     ctx.font = `italic 44px ${serif}`;
-    ctx.fillText('Presented to', W / 2, 262);
+    ctx.fillText(t('Presented to'), W / 2, 262);
 
     // ribbon
     const rw = Math.min(W * 0.56, Math.max(W * 0.34, ctx.measureText(childName).width + 300));
@@ -125,7 +131,7 @@ export function PrintableAward({ family }: PrintableAwardProps) {
     ctx.stroke();
     ctx.fillStyle = '#4b5a4e';
     ctx.font = `italic 28px ${serif}`;
-    ctx.fillText('Parent Signature', W * 0.215, H * 0.86 + 36);
+    ctx.fillText(t('Parent Signature'), W * 0.215, H * 0.86 + 36);
     ctx.fillText(dateLabel, W * 0.785, H * 0.86 + 36);
 
     const a = document.createElement('a');
@@ -146,15 +152,15 @@ export function PrintableAward({ family }: PrintableAwardProps) {
   };
 
   return (
-    <section className="sbp-card" aria-label="Star Award Certificate">
+    <section className="sbp-card" aria-label={t('Star Award Certificate')}>
       <div className="sbp-card-title">
-        <h2>Star Award Certificate</h2>
+        <h2>{t('Star Award Certificate')}</h2>
       </div>
 
       <div className="sbp-cert sb-award-print" style={{ backgroundImage: `url(${certificateArt})` }}>
         <div className="sbp-cert-in">
-          <h3>{awardTitle}</h3>
-          <em>Presented to</em>
+          <h3 style={t(awardTitle).length > 24 ? { fontSize: `${Math.max(3.6, 5.7 * (24 / t(awardTitle).length))}cqw` } : undefined}>{t(awardTitle)}</h3>
+          <em>{t('Presented to')}</em>
           <div className="sbp-cert-ribbon">{childName}</div>
           <div className="sbp-cert-stats">
             {stats.map((st) => (
@@ -166,26 +172,26 @@ export function PrintableAward({ family }: PrintableAwardProps) {
           </div>
           {parentNote.trim() && <p className="sbp-cert-note">“{parentNote.trim()}”</p>}
         </div>
-        <span className="sbp-cert-sign is-left">Parent Signature</span>
+        <span className="sbp-cert-sign is-left">{t('Parent Signature')}</span>
         <span className="sbp-cert-sign is-right">{dateLabel}</span>
       </div>
 
       <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
         <div className="sbp-field-row sbp-award-row">
           <label htmlFor="award-title" className="sbp-label" style={{ fontSize: 15, fontWeight: 600 }}>
-            Award title
+            {t('Award title')}
           </label>
           <select id="award-title" className="sbp-select" value={awardTitle} onChange={(e) => setAwardTitle(e.target.value)}>
-            {AWARD_TITLES.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            {AWARD_TITLES.map((title) => (
+              <option key={title} value={title}>
+                {t(title)}
               </option>
             ))}
           </select>
         </div>
         <div className="sbp-field-row sbp-award-row">
           <label htmlFor="award-note" className="sbp-label" style={{ fontSize: 15, fontWeight: 600 }}>
-            Parent encouragement note
+            {t('Parent encouragement note')}
           </label>
           <textarea
             id="award-note"
@@ -194,16 +200,16 @@ export function PrintableAward({ family }: PrintableAwardProps) {
             maxLength={90}
             value={parentNote}
             onChange={(e) => setParentNote(e.target.value)}
-            placeholder="Write a proud note…"
+            placeholder={t('Write a proud note…')}
             style={{ resize: 'vertical' }}
           />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 4 }}>
           <button type="button" className="sbp-btn sbp-btn-primary" onClick={() => void handleDownloadPng()}>
-            <Download aria-hidden="true" /> Download PNG
+            <Download aria-hidden="true" /> {t('Download PNG')}
           </button>
           <button type="button" className="sbp-btn" onClick={handlePrint}>
-            <Printer aria-hidden="true" /> Print award
+            <Printer aria-hidden="true" /> {t('Print award')}
           </button>
         </div>
       </div>

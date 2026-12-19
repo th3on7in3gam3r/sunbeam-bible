@@ -1,3 +1,6 @@
+import { onLanguageContent } from '../i18n';
+import { toSegments, VERSES_LG, VERSES_SW } from '../i18n/verses';
+
 export interface MemoryVerseSegment {
   type: 'text' | 'blank';
   value: string; // text chunk OR the exact target word when type === 'blank'
@@ -16,7 +19,7 @@ export interface WeeklyMemoryVerse {
   stickerId: string;
 }
 
-export const MEMORY_VERSES: WeeklyMemoryVerse[] = [
+const EN_VERSES: WeeklyMemoryVerse[] = [
   {
     id: 'creation',
     storyId: 'creation',
@@ -166,6 +169,21 @@ export const MEMORY_VERSES: WeeklyMemoryVerse[] = [
     stickerId: 'verse-champion',
   },
 ];
+
+/** The verses in the chosen language (live binding, swapped when the language changes). */
+export let MEMORY_VERSES: WeeklyMemoryVerse[] = EN_VERSES;
+
+onLanguageContent((lang) => {
+  const texts = lang === 'lg' ? VERSES_LG : lang === 'sw' ? VERSES_SW : null;
+  MEMORY_VERSES = texts
+    ? EN_VERSES.map((v) => {
+        const x = texts[v.id];
+        return x
+          ? { ...v, reference: x.reference, fullText: x.fullText, themeLabel: x.themeLabel, segments: toSegments(x), distractors: x.distractors, encouragement: x.encouragement }
+          : v;
+      })
+    : EN_VERSES;
+});
 
 export function getWeeklyVerseInfo(): {
   verse: WeeklyMemoryVerse;

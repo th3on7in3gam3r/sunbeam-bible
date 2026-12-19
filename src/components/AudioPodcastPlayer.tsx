@@ -35,6 +35,7 @@ import {
 } from '../lib/ambientAudio';
 import { BibleStory, NarrationVoice, StoryProgress } from '../types/bible';
 import { StoryArtwork } from './StoryArtwork';
+import { canReadAloud, getLang, pickDeviceVoice, speechTag, t, useLang } from '../i18n';
 
 type SleepTimerMode = 'off' | '5' | '10' | '15' | '30' | 'story';
 type PodcastSpeed = 0.8 | 0.95 | 1.1;
@@ -100,16 +101,16 @@ function buildStoryChapters(story: BibleStory): PodcastChapter[] {
   const chapters: PodcastChapter[] = [
     {
       index: 0,
-      label: 'Intro',
+      label: t('Intro'),
       title: story.title,
-      text: `${story.title}. From ${story.reference}. ${story.summary}`,
+      text: `${story.title}. ${t('From {ref}.', { ref: story.reference })} ${story.summary}`,
     },
   ];
 
   story.pages.forEach((pg, idx) => {
     chapters.push({
       index: idx + 1,
-      label: `Part ${idx + 1}`,
+      label: t('Part {n}', { n: idx + 1 }),
       title: pg.heading,
       text: `${pg.heading}. ${pg.text}`,
     });
@@ -117,9 +118,9 @@ function buildStoryChapters(story: BibleStory): PodcastChapter[] {
 
   chapters.push({
     index: story.pages.length + 1,
-    label: 'Goodnight',
-    title: 'Memory Verse & Blessing',
-    text: `Here is our memory verse from ${story.memoryReference}: ${story.memoryVerse}. ${story.bigIdea} Rest peacefully, and remember that God loves you.`,
+    label: t('Goodnight'),
+    title: t('Memory Verse & Blessing'),
+    text: `${t('Here is our memory verse from {ref}:', { ref: story.memoryReference })} ${story.memoryVerse}. ${story.bigIdea} ${t('Rest peacefully, and remember that God loves you.')}`,
   });
 
   return chapters;
@@ -418,8 +419,8 @@ export function useStoryPodcast({
         const count = qIds.length;
         setQueueFinishedNotice(
           count === 1
-            ? 'Your bedtime story finished — sweet dreams!'
-            : `All ${count} bedtime stories finished — sweet dreams!`
+            ? t('Your bedtime story finished — sweet dreams!')
+            : t('All {n} bedtime stories finished — sweet dreams!', { n: count })
         );
         return;
       }
@@ -461,15 +462,8 @@ export function useStoryPodcast({
       utterance.pitch =
         voiceRef.current === 'Puck' ? 1.05 : voiceRef.current === 'Zephyr' ? 0.99 : 1.02;
 
-      const voices = window.speechSynthesis.getVoices();
-      const friendly =
-        voices.find(
-          (v) =>
-            /en/i.test(v.lang) &&
-            /Samantha|Google US English|Aria|Jenny|Natural|Karen|Moira/i.test(v.name)
-        ) ||
-        voices.find((v) => /en-US/i.test(v.lang)) ||
-        voices.find((v) => /en/i.test(v.lang));
+      utterance.lang = speechTag(getLang());
+      const friendly = pickDeviceVoice(window.speechSynthesis.getVoices(), getLang());
       if (friendly) utterance.voice = friendly;
 
       const startedAt = Date.now();
@@ -580,7 +574,7 @@ export function useStoryPodcast({
         startAmbientSound(ambientModeRef.current, ambientVolRef.current);
       }
 
-      const cacheKey = `${voiceRef.current}:${chapter.text}`;
+      const cacheKey = `${getLang()}:${voiceRef.current}:${chapter.text}`;
       const cached = podcastAudioCache.get(cacheKey);
       if (cached) {
         playChapterUrl(story, safeIdx, cached, chapter.text, myRequest);
@@ -592,7 +586,7 @@ export function useStoryPodcast({
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: chapter.text, voice: voiceRef.current }),
+          body: JSON.stringify({ text: chapter.text, voice: voiceRef.current, lang: getLang() }),
         });
 
         if (myRequest !== requestIdRef.current) return;
@@ -693,8 +687,8 @@ export function useStoryPodcast({
       const count = qIds.length;
       setQueueFinishedNotice(
         count === 1
-          ? 'Your bedtime story finished — sweet dreams!'
-          : `All ${count} bedtime stories finished — sweet dreams!`
+          ? t('Your bedtime story finished — sweet dreams!')
+          : t('All {n} bedtime stories finished — sweet dreams!', { n: count })
       );
       return;
     }
@@ -934,13 +928,14 @@ export function AudioPodcastView({
   onOpenPrayer,
   onBackHome,
 }: AudioPodcastViewProps) {
+  const lang = useLang();
   const [dimmed, setDimmed] = useState(false);
 
   const sleepCountdownLabel =
     podcast.sleepSecondsLeft !== null
       ? formatClock(podcast.sleepSecondsLeft)
       : podcast.sleepTimerMode === 'story'
-        ? 'End of story'
+        ? t('End of story')
         : null;
 
   const isPlaying = podcast.status === 'playing';
@@ -956,6 +951,24 @@ export function AudioPodcastView({
   const accentBtn = bedtimeMode
     ? 'bg-amber-500 text-[#211A13] hover:bg-amber-400'
     : 'bg-amber-400 text-slate-950 hover:bg-amber-300';
+
+  // No voice speaks Luganda yet, so the listening room explains that instead.
+  if (!canReadAloud(lang)) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+        <div className={`rounded-3xl border p-8 text-center space-y-4 ${cardBg} text-amber-50`}>
+          <Headphones className="w-10 h-10 mx-auto text-amber-300" aria-hidden="true" />
+          <h1 className="font-display text-2xl sm:text-3xl font-bold">{t('Bedtime Story Podcast')}</h1>
+          <p className="text-base leading-relaxed text-amber-100/90">
+            {t('Read-aloud is not available in Luganda yet. Read the page together, or switch to English or Kiswahili to listen.')}
+          </p>
+          <button type="button" onClick={onBackHome} className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold min-h-[44px] ${accentBtn}`}>
+            {t('Back to Stories')}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -987,7 +1000,7 @@ export function AudioPodcastView({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Eyes-Closed Listening Screen"
+          aria-label={t('Eyes-Closed Listening Screen')}
           className={`fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center transition-colors duration-500 ${
             bedtimeMode ? 'bg-[#0F0A06]/[0.97]' : 'bg-[#080B14]/[0.96]'
           }`}
@@ -1007,7 +1020,7 @@ export function AudioPodcastView({
 
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200/70">
-                Eyes-Closed Mode
+                {t('Eyes-Closed Mode')}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-amber-50/95">
                 {podcast.activeStory.title}
@@ -1018,7 +1031,7 @@ export function AudioPodcastView({
               {sleepCountdownLabel && (
                 <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300/85 pt-1 tabular-nums">
                   <Timer className="w-3.5 h-3.5" />
-                  Sleep timer: {sleepCountdownLabel}
+                  {t('Sleep timer:')} {sleepCountdownLabel}
                 </p>
               )}
             </div>
@@ -1027,7 +1040,7 @@ export function AudioPodcastView({
               <button
                 type="button"
                 onClick={podcast.togglePlay}
-                aria-label={isPlaying ? 'Pause story' : 'Play story'}
+                aria-label={isPlaying ? t('Pause story') : t('Play story')}
                 className="w-16 h-16 rounded-full bg-amber-400/90 text-slate-950 flex items-center justify-center hover:bg-amber-300 active:scale-95 transition-all cursor-pointer shadow-lg"
               >
                 {isLoading ? (
@@ -1044,7 +1057,7 @@ export function AudioPodcastView({
                 className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl border border-amber-200/25 bg-white/5 text-amber-100 text-sm font-semibold hover:bg-white/10 transition-colors cursor-pointer min-h-[52px]"
               >
                 <Eye className="w-4 h-4" />
-                Wake Screen
+                {t('Wake Screen')}
               </button>
             </div>
           </div>
@@ -1064,7 +1077,7 @@ export function AudioPodcastView({
             }`}
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Stories
+            {t('Back to Stories')}
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1079,7 +1092,7 @@ export function AudioPodcastView({
               }`}
             >
               <Moon className={`w-3.5 h-3.5 ${bedtimeMode ? 'fill-current' : ''}`} />
-              {bedtimeMode ? 'Warm Night: On' : 'Warm Night Tint'}
+              {bedtimeMode ? t('Warm Night: On') : t('Warm Night Tint')}
             </button>
 
             <button
@@ -1092,7 +1105,7 @@ export function AudioPodcastView({
               }`}
             >
               <EyeOff className="w-3.5 h-3.5" />
-              Eyes-Closed Mode
+              {t('Eyes-Closed Mode')}
             </button>
 
             <button
@@ -1105,7 +1118,7 @@ export function AudioPodcastView({
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
-              Open Picture Book
+              {t('Open Picture Book')}
             </button>
 
             {onOpenPrayer && (
@@ -1115,7 +1128,7 @@ export function AudioPodcastView({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300/50 bg-amber-400/20 text-amber-200 text-xs font-semibold hover:bg-amber-400/30 transition-colors cursor-pointer min-h-[38px]"
               >
                 <Moon className="w-3.5 h-3.5 fill-amber-300/70" />
-                Bedtime Prayer
+                {t('Bedtime Prayer')}
               </button>
             )}
           </div>
@@ -1125,13 +1138,13 @@ export function AudioPodcastView({
         <header className="space-y-1.5">
           <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-amber-300">
             <Headphones className="w-4 h-4" />
-            Sunbeam Story Radio · Audio-Only Listening
+            {t('Sunbeam Story Radio · Audio-Only Listening')}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">
-            Cozy Bible Story Podcast
+            {t('Cozy Bible Story Podcast')}
           </h1>
           <p className={`text-sm sm:text-base max-w-2xl ${textMuted}`}>
-            Snuggle up, close your eyes, and listen to gentle Bible stories with soft bedtime sounds and a sleep timer.
+            {t('Snuggle up, close your eyes, and listen to gentle Bible stories with soft bedtime sounds and a sleep timer.')}
           </p>
         </header>
 
@@ -1139,7 +1152,7 @@ export function AudioPodcastView({
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           {/* Player Card */}
           <section
-            aria-label="Audio podcast player"
+            aria-label={t('Audio podcast player')}
             className={`lg:col-span-7 rounded-3xl border p-5 sm:p-7 space-y-6 shadow-xl ${cardBg}`}
           >
             {/* Episode Artwork + Title */}
@@ -1152,7 +1165,7 @@ export function AudioPodcastView({
                 {isPlaying && (
                   <div
                     className="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-slate-950/70 backdrop-blur-xs flex items-end gap-1 h-7"
-                    aria-label="Playing audio"
+                    aria-label={t('Playing audio')}
                   >
                     <span className="w-1 h-4 bg-amber-300 rounded-full animate-wave-1" />
                     <span className="w-1 h-4 bg-amber-400 rounded-full animate-wave-2" />
@@ -1178,7 +1191,7 @@ export function AudioPodcastView({
 
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs">
                   <span className={`px-2.5 py-1 rounded-lg border ${panelSoft} text-amber-100`}>
-                    {podcast.sourceLabel}
+                    {t(podcast.sourceLabel)}
                   </span>
                   {podcast.queueModeActive && podcast.queuePosition >= 0 && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-300/45 text-amber-200 font-semibold tabular-nums">
@@ -1212,7 +1225,7 @@ export function AudioPodcastView({
                 <button
                   type="button"
                   onClick={podcast.dismissQueueNotice}
-                  aria-label="Dismiss bedtime notice"
+                  aria-label={t('Dismiss bedtime notice')}
                   className="p-1.5 rounded-lg hover:bg-white/10 text-amber-200 transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
@@ -1233,7 +1246,7 @@ export function AudioPodcastView({
                   value={Math.round(podcast.progress * 100)}
                   onChange={(e) => podcast.seek(Number(e.target.value) / 100)}
                   disabled={!podcast.canSeek}
-                  aria-label="Episode chapter progress"
+                  aria-label={t('Episode chapter progress')}
                   className="flex-1 h-2 rounded-full accent-amber-400 cursor-pointer disabled:cursor-default"
                 />
                 <span className={`text-xs font-semibold tabular-nums w-10 text-right ${textMuted}`}>
@@ -1242,7 +1255,7 @@ export function AudioPodcastView({
               </div>
 
               {/* Chapter jump pills */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Story chapters">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1" aria-label={t('Story chapters')}>
                 {podcast.chapters.map((ch) => {
                   const active = ch.index === podcast.chapterIndex;
                   const done = ch.index < podcast.chapterIndex;
@@ -1271,8 +1284,8 @@ export function AudioPodcastView({
               <button
                 type="button"
                 onClick={podcast.prevStory}
-                aria-label="Previous story episode"
-                title="Previous Story"
+                aria-label={t('Previous story episode')}
+                title={t('Previous Story')}
                 className={`w-11 h-11 rounded-2xl border flex items-center justify-center transition-colors cursor-pointer ${panelSoft} text-slate-100 hover:border-amber-300`}
               >
                 <SkipBack className="w-4 h-4" />
@@ -1283,13 +1296,13 @@ export function AudioPodcastView({
                 onClick={podcast.prevChapter}
                 className={`px-3.5 h-11 rounded-2xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${panelSoft} text-slate-100 hover:border-amber-300`}
               >
-                Prev Part
+                {t('Prev Part')}
               </button>
 
               <button
                 type="button"
                 onClick={podcast.togglePlay}
-                aria-label={isPlaying ? 'Pause story' : 'Play story'}
+                aria-label={isPlaying ? t('Pause story') : t('Play story')}
                 className={`w-16 h-16 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition-all cursor-pointer ${accentBtn}`}
               >
                 {isLoading ? (
@@ -1306,14 +1319,14 @@ export function AudioPodcastView({
                 onClick={podcast.nextChapter}
                 className={`px-3.5 h-11 rounded-2xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${panelSoft} text-slate-100 hover:border-amber-300`}
               >
-                Next Part
+                {t('Next Part')}
               </button>
 
               <button
                 type="button"
                 onClick={podcast.nextStory}
-                aria-label="Next story episode"
-                title="Next Story"
+                aria-label={t('Next story episode')}
+                title={t('Next Story')}
                 className={`w-11 h-11 rounded-2xl border flex items-center justify-center transition-colors cursor-pointer ${panelSoft} text-slate-100 hover:border-amber-300`}
               >
                 <SkipForward className="w-4 h-4" />
@@ -1323,8 +1336,8 @@ export function AudioPodcastView({
             {/* Playback Options: Speed + Auto-Play Next */}
             <div className={`rounded-2xl border p-4 space-y-4 ${panelSoft}`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-amber-200">Reading Speed</span>
-                <div className="flex items-center gap-1.5" role="group" aria-label="Narration speed">
+                <span className="text-xs font-semibold text-amber-200">{t('Reading Speed')}</span>
+                <div className="flex items-center gap-1.5" role="group" aria-label={t('Narration speed')}>
                   {(
                     [
                       { value: 0.8 as PodcastSpeed, label: '0.8× Cozy' },
@@ -1350,9 +1363,9 @@ export function AudioPodcastView({
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
                 <div>
-                  <p className="text-xs font-semibold text-amber-200">Auto-Play Next Story</p>
+                  <p className="text-xs font-semibold text-amber-200">{t('Auto-Play Next Story')}</p>
                   <p className={`text-[11px] ${textMuted}`}>
-                    Keep listening seamlessly to the next Bible episode
+                    {t('Keep listening seamlessly to the next Bible episode')}
                   </p>
                 </div>
                 <button
@@ -1366,7 +1379,7 @@ export function AudioPodcastView({
                       : 'bg-black/25 text-slate-200 hover:bg-black/40'
                   }`}
                 >
-                  {podcast.autoPlayNext ? 'On' : 'Off'}
+                  {podcast.autoPlayNext ? t('On') : t('Off')}
                 </button>
               </div>
             </div>
@@ -1378,7 +1391,7 @@ export function AudioPodcastView({
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200">
                     <Timer className="w-4 h-4" />
-                    Sleep Timer
+                    {t('Sleep Timer')}
                   </span>
                   {sleepCountdownLabel && (
                     <span className="text-xs font-bold text-amber-300 tabular-nums">
@@ -1389,12 +1402,12 @@ export function AudioPodcastView({
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: 'off' as SleepTimerMode, label: 'Off' },
+                      { id: 'off' as SleepTimerMode, label: t('Off') },
                       { id: '5' as SleepTimerMode, label: '5m' },
                       { id: '10' as SleepTimerMode, label: '10m' },
                       { id: '15' as SleepTimerMode, label: '15m' },
                       { id: '30' as SleepTimerMode, label: '30m' },
-                      { id: 'story' as SleepTimerMode, label: 'End of Story' },
+                      { id: 'story' as SleepTimerMode, label: t('End of Story') },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -1417,7 +1430,7 @@ export function AudioPodcastView({
               <div className={`rounded-2xl border p-4 space-y-3 ${panelSoft}`}>
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
                   <Sparkles className="w-4 h-4" />
-                  Background Sound
+                  {t('Background Sound')}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button
@@ -1430,7 +1443,7 @@ export function AudioPodcastView({
                     }`}
                   >
                     <VolumeX className="w-3.5 h-3.5" />
-                    Off
+                    {t('Off')}
                   </button>
                   <button
                     type="button"
@@ -1442,7 +1455,7 @@ export function AudioPodcastView({
                     }`}
                   >
                     <CloudRain className="w-3.5 h-3.5" />
-                    Gentle Rain
+                    {t('Gentle Rain')}
                   </button>
                   <button
                     type="button"
@@ -1454,7 +1467,7 @@ export function AudioPodcastView({
                     }`}
                   >
                     <Music2 className="w-3.5 h-3.5" />
-                    Soft Lullaby
+                    {t('Soft Lullaby')}
                   </button>
                 </div>
                 {podcast.ambientMode !== 'off' && (
@@ -1466,7 +1479,7 @@ export function AudioPodcastView({
                       max={45}
                       value={Math.round(podcast.ambientVolume * 100)}
                       onChange={(e) => podcast.setAmbientVolumeLevel(Number(e.target.value) / 100)}
-                      aria-label="Background sound volume"
+                      aria-label={t('Background sound volume')}
                       className="flex-1 h-1.5 rounded-full accent-amber-400 cursor-pointer"
                     />
                   </div>
@@ -1477,18 +1490,18 @@ export function AudioPodcastView({
 
           {/* Bedtime Queue & Story Episodes */}
           <aside
-            aria-label="Story podcast episodes and bedtime queue"
+            aria-label={t('Story podcast episodes and bedtime queue')}
             className="lg:col-span-5 space-y-5"
           >
             {/* 3-Story Bedtime Queue Card */}
             <section
-              aria-label="Tonight's bedtime queue"
+              aria-label={t('Tonight\'s bedtime queue')}
               className={`rounded-3xl border p-5 sm:p-6 space-y-4 shadow-xl ${cardBg}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg sm:text-xl font-bold text-white inline-flex items-center gap-2">
                   <ListOrdered className="w-5 h-5 text-amber-300" />
-                  Bedtime Queue
+                  {t('Bedtime Queue')}
                 </h2>
                 <span className="text-xs font-bold text-amber-200 tabular-nums px-2.5 py-1 rounded-lg bg-black/25">
                   {podcast.queueStories.length}/{MAX_QUEUE_SIZE}
@@ -1496,7 +1509,7 @@ export function AudioPodcastView({
               </div>
 
               <p className={`text-xs leading-relaxed ${textMuted}`}>
-                Line up to 3 soothing stories to play automatically back-to-back, then drift off softly.
+                {t('Line up to 3 soothing stories to play automatically back-to-back, then drift off softly.')}
               </p>
 
               {/* Quick preset pills */}
@@ -1511,7 +1524,7 @@ export function AudioPodcastView({
                       : `${panelSoft} text-slate-200 hover:border-amber-300/50`
                   }`}
                 >
-                  Cozy Bedtime Trio
+                  {t('Cozy Bedtime Trio')}
                 </button>
                 <button
                   type="button"
@@ -1523,7 +1536,7 @@ export function AudioPodcastView({
                       : `${panelSoft} text-slate-200 hover:border-amber-300/50`
                   }`}
                 >
-                  Kind Hearts Trio
+                  {t('Kind Hearts Trio')}
                 </button>
                 {podcast.queueStories.length > 0 && (
                   <button
@@ -1532,7 +1545,7 @@ export function AudioPodcastView({
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-black/20 text-slate-300 hover:text-white hover:bg-black/35 text-xs font-semibold transition-colors cursor-pointer min-h-[34px]"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    Clear
+                    {t('Clear')}
                   </button>
                 )}
               </div>
@@ -1540,10 +1553,10 @@ export function AudioPodcastView({
               {/* Ordered queue slots */}
               {podcast.queueStories.length === 0 ? (
                 <div className={`rounded-2xl border border-dashed p-4 text-center text-xs ${panelSoft} ${textMuted}`}>
-                  Tap <span className="font-semibold text-amber-200">+ Queue</span> on any story below or pick a trio preset above.
+                  {t('Tap')} <span className="font-semibold text-amber-200">{t('+ Queue')}</span> {t('on any story below or pick a trio preset above.')}
                 </div>
               ) : (
-                <ol className="space-y-2" aria-label="Queued bedtime stories">
+                <ol className="space-y-2" aria-label={t('Queued bedtime stories')}>
                   {podcast.queueStories.map((story, idx) => {
                     const isCurrentQueued =
                       podcast.queueModeActive && podcast.activeStoryId === story.id;
@@ -1562,7 +1575,7 @@ export function AudioPodcastView({
                           type="button"
                           onClick={() => podcast.playQueue(idx)}
                           className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
-                          aria-label={`Play queued story ${idx + 1}: ${story.title}`}
+                          aria-label={t('Play queued story {n}: {title}', { n: idx + 1, title: story.title })}
                         >
                           <span
                             className={`w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums ${
@@ -1585,10 +1598,10 @@ export function AudioPodcastView({
                             </p>
                             <p className="text-[10px] font-semibold text-amber-200/80">
                               {isCurrentQueued && isPlaying
-                                ? 'Playing now'
+                                ? t('Playing now')
                                 : isCurrentQueued
-                                  ? 'Up next in queue'
-                                  : `~${story.readMinutes + 1} min`}
+                                  ? t('Up next in queue')
+                                  : `~${t('{n} min', { n: story.readMinutes + 1 })}`}
                             </p>
                           </div>
                         </button>
@@ -1615,7 +1628,7 @@ export function AudioPodcastView({
                           <button
                             type="button"
                             onClick={() => podcast.removeFromQueue(story.id)}
-                            aria-label={`Remove ${story.shortTitle} from queue`}
+                            aria-label={t('Remove {title} from queue', { title: story.shortTitle })}
                             className="w-8 h-8 rounded-lg bg-black/20 text-slate-300 hover:text-white hover:bg-rose-500/35 flex items-center justify-center cursor-pointer transition-colors"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -1649,10 +1662,10 @@ export function AudioPodcastView({
                   <>
                     <Play className="w-4 h-4 fill-current" />
                     {podcast.queueStories.length === 3
-                      ? 'Play All 3 Stories'
+                      ? t('Play All 3 Stories')
                       : podcast.queueStories.length === 1
-                        ? 'Play Bedtime Story'
-                        : `Play Queue (${podcast.queueStories.length})`}
+                        ? t('Play Bedtime Story')
+                        : t('Play Queue ({n})', { n: podcast.queueStories.length })}
                   </>
                 )}
               </button>
@@ -1660,16 +1673,16 @@ export function AudioPodcastView({
 
             {/* Full Story Episodes List */}
             <section
-              aria-label="Story podcast episodes"
+              aria-label={t('Story podcast episodes')}
               className={`rounded-3xl border p-5 sm:p-6 space-y-4 shadow-xl ${cardBg}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold text-white inline-flex items-center gap-2">
                   <ListMusic className="w-5 h-5 text-amber-300" />
-                  Story Episodes
+                  {t('Story Episodes')}
                 </h2>
                 <span className={`text-xs font-semibold ${textMuted}`}>
-                  {BIBLE_STORIES.length} episodes
+                  {t('{n} episodes', { n: BIBLE_STORIES.length })}
                 </span>
               </div>
 
@@ -1714,7 +1727,7 @@ export function AudioPodcastView({
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-300/90">
                             <span>Ep {idx + 1}</span>
                             <span aria-hidden="true">·</span>
-                            <span>~{story.readMinutes + 1} min</span>
+                            <span>~{t('{n} min', { n: story.readMinutes + 1 })}</span>
                             {done && (
                               <>
                                 <span aria-hidden="true">·</span>
@@ -1734,15 +1747,15 @@ export function AudioPodcastView({
                         disabled={queueFull}
                         title={
                           isQueued
-                            ? `Remove from bedtime queue (#${queueIdx + 1})`
+                            ? t('Remove from bedtime queue (#{n})', { n: queueIdx + 1 })
                             : queueFull
-                              ? 'Queue is full (3/3)'
-                              : 'Add to bedtime queue'
+                              ? t('Queue is full (3/3)')
+                              : t('Add to bedtime queue')
                         }
                         aria-label={
                           isQueued
-                            ? `Remove ${story.title} from bedtime queue`
-                            : `Add ${story.title} to bedtime queue`
+                            ? t('Remove {title} from bedtime queue', { title: story.title })
+                            : t('Add {title} to bedtime queue', { title: story.title })
                         }
                         className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer min-h-[34px] disabled:opacity-35 disabled:cursor-default ${
                           isQueued
@@ -1755,7 +1768,7 @@ export function AudioPodcastView({
                         ) : (
                           <>
                             <Plus className="w-3.5 h-3.5" />
-                            <span>Queue</span>
+                            <span>{t('Queue')}</span>
                           </>
                         )}
                       </button>
@@ -1809,12 +1822,12 @@ export function PodcastMiniBar({ podcast, bedtimeMode, onExpand }: PodcastMiniBa
     podcast.sleepSecondsLeft !== null
       ? formatClock(podcast.sleepSecondsLeft)
       : podcast.sleepTimerMode === 'story'
-        ? 'End'
+        ? t('End')
         : null;
 
   return (
     <div
-      aria-label="Story podcast mini player"
+      aria-label={t('Story podcast mini player')}
       className="no-print fixed bottom-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none"
     >
       <div
@@ -1828,7 +1841,7 @@ export function PodcastMiniBar({ podcast, bedtimeMode, onExpand }: PodcastMiniBa
           type="button"
           onClick={onExpand}
           className="relative w-12 h-11 rounded-xl overflow-hidden shrink-0 border border-white/15 cursor-pointer"
-          aria-label="Open full Story Podcast player"
+          aria-label={t('Open full Story Podcast player')}
         >
           <StoryArtwork
             story={podcast.activeStory}
@@ -1873,7 +1886,7 @@ export function PodcastMiniBar({ podcast, bedtimeMode, onExpand }: PodcastMiniBa
           <button
             type="button"
             onClick={podcast.togglePlay}
-            aria-label={isPlaying ? 'Pause podcast' : 'Play podcast'}
+            aria-label={isPlaying ? t('Pause podcast') : t('Play podcast')}
             className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center hover:bg-amber-300 active:scale-95 transition-all cursor-pointer"
           >
             {isLoading ? (
@@ -1888,7 +1901,7 @@ export function PodcastMiniBar({ podcast, bedtimeMode, onExpand }: PodcastMiniBa
           <button
             type="button"
             onClick={podcast.nextStory}
-            aria-label="Next story"
+            aria-label={t('Next story')}
             className="hidden sm:flex w-10 h-10 rounded-xl bg-white/10 text-slate-100 items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
           >
             <SkipForward className="w-4 h-4" />
@@ -1897,7 +1910,7 @@ export function PodcastMiniBar({ podcast, bedtimeMode, onExpand }: PodcastMiniBa
           <button
             type="button"
             onClick={podcast.stopAndDismiss}
-            aria-label="Close podcast mini player"
+            aria-label={t('Close podcast mini player')}
             className="w-9 h-9 rounded-xl bg-white/5 text-slate-300 flex items-center justify-center hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
