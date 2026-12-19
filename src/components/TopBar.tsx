@@ -1,4 +1,5 @@
-import { BookOpen, Headphones, Heart, Palette, ShieldCheck, Sparkles, Star, Sun } from 'lucide-react';
+import { BookOpen, Headphones, Heart, Palette, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import sunArt from '../assets/home/sun.webp';
 import { AppView } from '../types/bible';
 
 interface TopBarProps {
@@ -22,7 +23,7 @@ export function TopBar({ currentView, bedtimeDim = false, onNavigate, onStartRea
     <header className={`sb-header no-print ${bedtimeDim ? 'sb-header-dark' : ''}`}>
       <div className="sb-header-inner">
         <button type="button" className="sb-brand" onClick={() => onNavigate('home')} aria-label="Sunbeam Bible home">
-          <span className="sb-brand-mark"><Sun aria-hidden="true" /></span>
+          <img src={sunArt} alt="" aria-hidden="true" className="sb-brand-mark" />
           <span>Sunbeam<span className="sb-brand-bible"> Bible</span></span>
         </button>
         <nav className="sb-nav" aria-label="Primary navigation">
@@ -37,12 +38,16 @@ export function TopBar({ currentView, bedtimeDim = false, onNavigate, onStartRea
           })}
         </nav>
         <div className="sb-header-actions">
+          <span className="sb-header-divider" aria-hidden="true" />
           <button type="button" className={`sb-parent-link ${currentView === 'parents' ? 'is-active' : ''}`} aria-current={currentView === 'parents' ? 'page' : undefined} onClick={() => onNavigate('parents')}>
             <ShieldCheck aria-hidden="true" /> <span>Parents</span>
           </button>
-          <button type="button" className="sb-btn sb-btn-primary sb-header-read" onClick={onStartReading}>
-            Start reading
-          </button>
+          {/* The home screen has its own big "Start reading" button. */}
+          {currentView !== 'home' && (
+            <button type="button" className="sb-btn sb-btn-primary sb-header-read" onClick={onStartReading}>
+              Start reading
+            </button>
+          )}
         </div>
       </div>
     </header>
