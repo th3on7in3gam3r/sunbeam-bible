@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookA,
+  BookOpen,
   CheckCircle2,
   Feather,
   Headphones,
@@ -693,7 +694,7 @@ export function StoryReader({
         </div>
 
         {/* Story title line */}
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className={coverState !== 'open' && !exploreMode ? 'sr-only' : 'flex flex-wrap items-baseline justify-between gap-2'}>
           <h1
             className={`font-display text-2xl sm:text-3xl font-bold ${
               isBedtime ? 'text-[#FAF0DA]' : 'text-slate-900'
@@ -751,6 +752,7 @@ export function StoryReader({
         >
           <div className="relative sb-book-stage" data-cover={coverState}>
             <div
+              inert={coverState !== 'open'}
               ref={bookOuterRef}
               onClick={handleBookClick}
               className="sb-book w-full min-h-[450px] flex items-center justify-center"
@@ -766,14 +768,22 @@ export function StoryReader({
                   onClick={handleOpenCover}
                   disabled={coverState === 'opening'}
                   aria-label={`Open the book: ${story.title}`}
+                  data-story={story.id}
                   className="sb-book-cover-face"
                 >
                   <span className="sb-book-cover-art">
                     <StoryArtwork story={story} className="w-full h-full" />
                   </span>
-                  <span className="sb-book-cover-title font-display">{story.title}</span>
-                  <span className="sb-book-cover-ref">{story.reference}</span>
-                  <span className="sb-book-cover-cta">Tap to open the book</span>
+                  <span aria-hidden="true" className="sb-binding" />
+                  <span aria-hidden="true" className="sb-bookmark" />
+                  <span className="sb-cover-copy">
+                    <span className="sb-book-cover-ref">{story.reference}</span>
+                    <span className="sb-book-cover-title">{story.title}</span>
+                    <span className="sb-book-cover-cta">
+                      <BookOpen aria-hidden="true" size={18} /> Open book
+                      <ArrowRight aria-hidden="true" size={16} />
+                    </span>
+                  </span>
                 </button>
               </div>
             )}

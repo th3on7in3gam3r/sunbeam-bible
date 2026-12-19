@@ -281,35 +281,76 @@
 }
 
 .sb-book-stage { perspective: 2200px; }
-.sb-book-cover { position: absolute; inset: 0; z-index: 20; display: flex; justify-content: center; }
+.sb-book-cover {
+  position:absolute; inset:0; z-index:20; display:grid; place-items:center;
+  container-type:size;
+}
 .sb-book-cover-face {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  width: min(100%, 540px); height: 100%; padding: 26px 26px 30px; cursor: pointer; text-align: center;
-  color: #fdf6e3; border-radius: 6px 16px 16px 6px;
-  background:
-    linear-gradient(to right, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 7%),
-    radial-gradient(ellipse at 50% 15%, #3f7a5c, #234938 70%);
-  box-shadow: inset 0 0 0 7px #234938, inset 0 0 0 9px #d8b45a, 0 18px 40px rgba(40, 30, 10, 0.32);
-  transform-origin: left center; transform-style: preserve-3d; backface-visibility: hidden;
-  transition: transform 0.95s cubic-bezier(0.5, 0, 0.25, 1), opacity 0.95s ease;
+  --cloth:#174738;
+  position:relative; width:min(94%,78cqh); aspect-ratio:4/5; container-type:inline-size;
+  background:var(--cloth); color:#fffaf0; border-radius:5px 15px 15px 5px;
+  cursor:pointer; isolation:isolate; text-align:center;
+  box-shadow:1px 2px 0 #947951,3px 4px 0 #fff9e4,4px 5px 0 #cbba96,6px 7px 0 #fff7e2,
+    7px 9px 0 var(--cloth), 8px 14px 13px #382a1826, 5px 24px 42px #35260d30;
+  transform-origin:left center; backface-visibility:hidden;
+  transition:transform .95s cubic-bezier(.5,0,.25,1),opacity .95s ease;
 }
-.sb-book-cover-face:focus-visible { outline: 3px solid #f5c84c; outline-offset: 4px; }
-.sb-book-cover.is-bedtime .sb-book-cover-face {
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 7%), radial-gradient(ellipse at 50% 15%, #5a4128, #2f2419 70%);
-  box-shadow: inset 0 0 0 7px #2f2419, inset 0 0 0 9px #b8935a, 0 18px 40px rgba(0, 0, 0, 0.4);
+.sb-book-cover-face[data-story="noahs-ark"] { --cloth:#125462; }
+.sb-book-cover-face[data-story="david-goliath"] { --cloth:#364b29; }
+.sb-book-cover-face[data-story="daniel-lions"] { --cloth:#603615; }
+.sb-book-cover-face[data-story="jonah-big-fish"] { --cloth:#0b4162; }
+.sb-book-cover-face[data-story="good-samaritan"] { --cloth:#70392c; }
+.sb-book-cover-face[data-story="jesus-calms-storm"] { --cloth:#1d3654; }
+.sb-book-cover-face[data-story="jesus-loves-children"] { --cloth:#6c3343; }
+.sb-book-cover-face[data-story="josephs-coat"] { --cloth:#512e55; }
+.sb-book-cover-face[data-story="baby-jesus"] { --cloth:#22284d; }
+.sb-book-cover-face[data-story="lost-sheep"] { --cloth:#183e34; }
+.sb-book-cover-face[data-story="loaves-and-fish"] { --cloth:#684123; }
+.sb-book-cover-face:focus-visible { outline:3px solid #b78025; outline-offset:8px; }
+.sb-book-cover-art { position:absolute; inset:0 0 34%; border-radius:inherit; overflow:hidden; }
+.sb-book-cover-art::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(transparent 62%,var(--cloth));
 }
-.sb-book-cover-art {
-  display: block; width: 100%; flex: 1 1 auto; min-height: 0; overflow: hidden; border-radius: 10px;
-  border: 3px solid #d8b45a; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+.sb-book-cover-face[data-story="good-samaritan"] img { object-position:78% center; }
+.sb-book-cover-face:is([data-story="jonah-big-fish"],[data-story="jesus-loves-children"]) .sb-book-cover-art { bottom:44%; }
+.sb-book-cover-face[data-story="jonah-big-fish"] img { object-position:46% center; }
+.sb-book-cover-face[data-story="creation"] img { object-position:30% center; }
+.sb-book-cover-face::after {
+  content:""; position:absolute; inset:2.5cqw 2.5cqw 2.5cqw 6cqw; border:1px solid #ffdf9299;
+  border-radius:2px 9px 9px 2px; pointer-events:none;
 }
-.sb-book-cover-art > * { width: 100%; height: 100%; object-fit: cover; }
-.sb-book-cover-art img { width: 100%; height: 100%; object-fit: cover; }
-.sb-book-cover-title { font-size: clamp(22px, 3.4vw, 32px); font-weight: 700; line-height: 1.12; text-wrap: balance; }
-.sb-book-cover-ref { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f1d48a; }
+.sb-binding {
+  position:absolute; inset:0 auto 0 0; width:5%; border-radius:5px 0 0 5px;
+  background:linear-gradient(90deg,#0006,#ffffff24 24%,transparent 72%,#0005 86%,#ffffff26),var(--cloth);
+  box-shadow:2px 0 5px #0003;
+}
+.sb-bookmark {
+  position:absolute; top:-1px; right:8%; width:9%; height:13%;
+  background:linear-gradient(90deg,#d6a34b,#ffe59d 45%,#ecbc5f);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 81%,0 100%); z-index:1;
+}
+.sb-bookmark::before,.sb-bookmark::after {
+  position:absolute; content:""; background:var(--cloth); top:33%; left:50%; transform:translate(-50%,-50%); width:47%; height:5%;
+}
+.sb-bookmark::after { width:10%; height:39%; top:40%; }
+.sb-cover-copy {
+  position:absolute; inset:59% 5% 6% 9%; display:flex; flex-direction:column;
+  align-items:center; justify-content:space-between; font-family:"Sunbeam Nunito",sans-serif;
+}
+.sb-book-cover-ref {
+  display:flex; align-items:center; gap:3cqw; color:#ffe2a0; text-shadow:0 1px 3px #0009;
+  font-size:3.25cqw; font-weight:700; letter-spacing:.15em; text-transform:uppercase;
+}
+.sb-book-cover-ref::before,.sb-book-cover-ref::after { content:""; width:9cqw; height:1px; background:#f4d18c99; }
+.sb-book-cover-title { font:700 7.45cqw/1.05 "Sunbeam Fraunces",Georgia,serif; text-wrap:balance; letter-spacing:-.025em; }
 .sb-book-cover-cta {
-  margin-top: 2px; padding: 9px 18px; border-radius: 999px; background: #f5c84c; color: #2a2112;
-  font-size: 14px; font-weight: 800; box-shadow: 0 3px 0 #b8903a;
+  display:inline-flex; gap:2cqw; align-items:center; padding:2.3cqw 5cqw;
+  background:#fff3d4; color:var(--cloth); border-radius:100px; font-size:4cqw; font-weight:700;
+  box-shadow:0 2px 0 #b49557; line-height:1.35;
 }
+.sb-book-cover-face:hover .sb-book-cover-cta { background:white; }
+.sb-book-cover.is-bedtime .sb-book-cover-face { filter:sepia(.3) brightness(.8); }
 .sb-book-cover.is-opening .sb-book-cover-face { transform: rotateY(-165deg); opacity: 0; pointer-events: none; }
 .sb-book-cover.is-reduced .sb-book-cover-face { transition: opacity 0.22s ease; }
 .sb-book-cover.is-reduced.is-opening .sb-book-cover-face { transform: none; opacity: 0; }

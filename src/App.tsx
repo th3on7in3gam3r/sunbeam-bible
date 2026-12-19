@@ -245,7 +245,7 @@ function SunbeamBibleApp() {
   const openStory = (story: BibleStory) => {
     setActiveStory(story);
     setView('reader');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const openQuiz = (story: BibleStory) => {
