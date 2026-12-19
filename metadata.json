@@ -1,0 +1,6 @@
+{
+  "name": "Sunbeam Bible",
+  "description": "A bright, kid-friendly Bible storybook app for 7-year-olds with illustrated stories, audio narration, interactive quizzes, and parental screen-time controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

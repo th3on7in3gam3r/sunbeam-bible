@@ -1,0 +1,360 @@
+@import "tailwindcss";
+@import "./sunbeam-design.css";
+
+@theme {
+  --font-display: "Sunbeam Nunito", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Sunbeam Nunito", ui-sans-serif, system-ui, sans-serif;
+  --color-sun-50: #FFFBEB;
+  --color-sun-100: #FEF3C7;
+  --color-sun-400: #FBBF24;
+  --color-sun-500: #F59E0B;
+  --color-sky-wash: #F0F9FF;
+  --color-sky-accent: #0284C7;
+  --color-sky-bright: #0EA5E9;
+  --color-meadow-500: #10B981;
+  --color-meadow-600: #059669;
+  --color-coral-500: #EA580C;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FBF7EE;
+    color: #0F172A;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Joyful compositor-only storybook animations */
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(10px, -6px);
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0px);
+  }
+}
+
+@keyframes bounce-celebrate {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-8px) scale(1.06);
+  }
+  70% {
+    transform: translateY(0) scale(0.98);
+  }
+}
+
+@keyframes page-turn {
+  0% {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes page-flip-next {
+  0% {
+    opacity: 0.25;
+    transform: perspective(1400px) rotateY(-22deg) translateX(26px) scale(0.98);
+    transform-origin: left center;
+  }
+  55% {
+    opacity: 0.95;
+    transform: perspective(1400px) rotateY(3deg) translateX(-2px) scale(1);
+    transform-origin: left center;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0) scale(1);
+    transform-origin: left center;
+  }
+}
+
+@keyframes page-flip-prev {
+  0% {
+    opacity: 0.25;
+    transform: perspective(1400px) rotateY(22deg) translateX(-26px) scale(0.98);
+    transform-origin: right center;
+  }
+  55% {
+    opacity: 0.95;
+    transform: perspective(1400px) rotateY(-3deg) translateX(2px) scale(1);
+    transform-origin: right center;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0) scale(1);
+    transform-origin: right center;
+  }
+}
+
+@keyframes wave-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes wiggle-soft {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes twinkle-star {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4.5s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 7s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 38s linear infinite;
+}
+
+.animate-pop-in {
+  animation: pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-bounce-celebrate {
+  animation: bounce-celebrate 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-page-turn {
+  animation: page-turn 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-page-flip-next {
+  animation: page-flip-next 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  backface-visibility: hidden;
+}
+
+.animate-page-flip-prev {
+  animation: page-flip-prev 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  backface-visibility: hidden;
+}
+
+.animate-twinkle {
+  animation: twinkle-star 2.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.book-perspective {
+  perspective: 1400px;
+}
+
+.animate-wave-1 {
+  animation: wave-bar 0.7s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.animate-wave-2 {
+  animation: wave-bar 0.7s ease-in-out 0.15s infinite;
+  transform-origin: bottom;
+}
+
+.animate-wave-3 {
+  animation: wave-bar 0.7s ease-in-out 0.3s infinite;
+  transform-origin: bottom;
+}
+
+.animate-wave-4 {
+  animation: wave-bar 0.7s ease-in-out 0.45s infinite;
+  transform-origin: bottom;
+}
+
+.animate-wiggle-soft {
+  animation: wiggle-soft 3.2s ease-in-out infinite;
+}
+
+.storybook-card {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.storybook-card:hover {
+  transform: translateY(-4px);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-gentle,
+  .animate-float-slow,
+  .animate-spin-slow,
+  .animate-pop-in,
+  .animate-bounce-celebrate,
+  .animate-page-turn,
+  .animate-page-flip-next,
+  .animate-page-flip-prev,
+  .animate-twinkle,
+  .animate-wave-1,
+  .animate-wave-2,
+  .animate-wave-3,
+  .animate-wave-4,
+  .animate-wiggle-soft,
+  .animate-nightlight-ambient,
+  .animate-nightlight-star-pop,
+  .animate-nightlight-ripple {
+    animation: none !important;
+  }
+  .storybook-card:hover {
+    transform: none;
+  }
+}
+
+@keyframes nightlight-ambient {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.84) translateY(0px);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.12) translateY(-4px);
+  }
+}
+
+@keyframes nightlight-star-pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.25) rotate(0deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(calc(var(--drift-x, 0px) * 0.25), -8px) scale(1.22) rotate(calc(var(--star-rot, 0deg) * 0.4));
+  }
+  38% {
+    opacity: 0.72;
+    transform: translate(calc(var(--drift-x, 0px) * 0.5), -18px) scale(0.95) rotate(calc(var(--star-rot, 0deg) * 0.7));
+  }
+  62% {
+    opacity: 0.92;
+    transform: translate(calc(var(--drift-x, 0px) * 0.75), -26px) scale(1.08) rotate(var(--star-rot, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift-x, 0px), -44px) scale(0.35) rotate(calc(var(--star-rot, 0deg) * 1.25));
+  }
+}
+
+@keyframes nightlight-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+.animate-nightlight-ambient {
+  animation: nightlight-ambient 4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-nightlight-star-pop {
+  animation: nightlight-star-pop 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-nightlight-ripple {
+  animation: nightlight-ripple 1.25s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.bedtime-art-filter {
+  filter: sepia(0.32) brightness(0.8) contrast(0.95);
+  transition: filter 300ms ease;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.4in;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-coloring-sheet {
+    box-shadow: none !important;
+    border: 2px solid #1e293b !important;
+    margin: 0 auto !important;
+    padding: 18px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    background: #ffffff !important;
+  }
+}

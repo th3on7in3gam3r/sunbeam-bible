@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "FamilyProfile": {
+      "title": "FamilyProfile",
+      "description": "Parental control settings, screen time tracking, and child progress summary scoped to the authenticated parent account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the parent account.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childName": {
+          "type": "string",
+          "description": "Active child name or nickname displayed in greetings.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "dailyLimitMinutes": {
+          "type": "number",
+          "description": "Default maximum allowed reading and quiz minutes per day (5 to 120)."
+        },
+        "bedtimeEnabled": {
+          "type": "boolean",
+          "description": "Whether the gentle allowed-hours lock screen is active."
+        },
+        "bedtimeHour": {
+          "type": "number",
+          "description": "24-hour clock hour when after-hours lock begins (17 to 22)."
+        },
+        "wakeHour": {
+          "type": "number",
+          "description": "24-hour clock hour when daily allowed reading window opens (5 to 12)."
+        },
+        "parentPinHash": {
+          "type": "string",
+          "description": "SHA-256 hex digest of the 4-digit parental lock PIN.",
+          "maxLength": 64,
+          "minLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "narrationVoice": {
+          "type": "string",
+          "description": "Selected storyteller voice identifier.",
+          "enum": ["Kore", "Puck", "Zephyr"]
+        },
+        "totalStars": {
+          "type": "number",
+          "description": "Total stars earned by the active child across stories and quizzes."
+        },
+        "streakDays": {
+          "type": "number",
+          "description": "Consecutive days of reading activity."
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "description": "ISO date key YYYY-MM-DD of the most recent active reading day.",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "todayMinutesUsed": {
+          "type": "number",
+          "description": "Screen time minutes accumulated on lastActiveDate (0 to 1440)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the family profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the family profile was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "childName",
+        "dailyLimitMinutes",
+        "bedtimeEnabled",
+        "bedtimeHour",
+        "parentPinHash",
+        "narrationVoice",
+        "totalStars",
+        "streakDays",
+        "lastActiveDate",
+        "todayMinutesUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChildProfile": {
+      "title": "ChildProfile",
+      "description": "Individual child/sibling profile holding custom avatar, screen-time limit, and reading summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarColor": {
+          "type": "string",
+          "enum": ["sky", "amber", "emerald", "coral", "indigo", "teal"]
+        },
+        "avatarIcon": {
+          "type": "string",
+          "enum": ["sun", "star", "heart", "cloud", "bird", "fish"]
+        },
+        "dailyLimitMinutes": {
+          "type": "number"
+        },
+        "totalStars": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "todayMinutesUsed": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "childId",
+        "name",
+        "avatarColor",
+        "avatarIcon",
+        "dailyLimitMinutes",
+        "totalStars",
+        "streakDays",
+        "lastActiveDate",
+        "todayMinutesUsed",
+        "updatedAt"
+      ]
+    },
+    "StoryProgress": {
+      "title": "StoryProgress",
+      "description": "Per-story reading position, completion flag, and best quiz score.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storyId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "lastPageIndex": {
+          "type": "number"
+        },
+        "bestQuizScore": {
+          "type": "number"
+        },
+        "totalQuizQuestions": {
+          "type": "number"
+        },
+        "starsEarned": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "storyId",
+        "completed",
+        "lastPageIndex",
+        "bestQuizScore",
+        "totalQuizQuestions",
+        "starsEarned",
+        "updatedAt"
+      ]
+    },
+    "ReadingSession": {
+      "title": "ReadingSession",
+      "description": "Individual recorded reading session entry for parent screen-time history.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "storyId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "minutes",
+        "storyId",
+        "createdAt"
+      ]
+    },
+    "VerseProgress": {
+      "title": "VerseProgress",
+      "description": "Per-child solved status for a weekly Memory Verse fill-in-the-blank challenge.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verseId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "weekKey": {
+          "type": "string",
+          "maxLength": 8,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "solved": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "verseId",
+        "weekKey",
+        "solved",
+        "updatedAt"
+      ]
+    },
+    "PlacedSticker": {
+      "title": "PlacedSticker",
+      "description": "A collectible Bible sticker positioned inside a child's digital Sticker Reward Album scene.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stickerId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "sceneId": {
+          "type": "string",
+          "enum": ["garden", "ocean", "starry"]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "size": {
+          "type": "string",
+          "enum": ["sm", "md", "lg"]
+        },
+        "rotate": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "stickerId",
+        "sceneId",
+        "x",
+        "y",
+        "size",
+        "rotate",
+        "z",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/families/{userId}": {
+      "schema": { "$ref": "FamilyProfile" },
+      "description": "Parent-owned family profile holding parental controls, hashed PIN, allowed hours, and summary."
+    },
+    "/families/{userId}/storyProgress/{storyId}": {
+      "schema": { "$ref": "StoryProgress" },
+      "description": "Legacy single-child progress collection retained for seamless migration."
+    },
+    "/families/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "ReadingSession" },
+      "description": "Legacy single-child reading session logs."
+    },
+    "/families/{userId}/children/{childId}": {
+      "schema": { "$ref": "ChildProfile" },
+      "description": "Per-child profile document with avatar, individual daily limit, stars, and streak."
+    },
+    "/families/{userId}/children/{childId}/storyProgress/{storyId}": {
+      "schema": { "$ref": "StoryProgress" },
+      "description": "Per-child story progress and best quiz score."
+    },
+    "/families/{userId}/children/{childId}/sessions/{sessionId}": {
+      "schema": { "$ref": "ReadingSession" },
+      "description": "Per-child append-only reading session log."
+    },
+    "/families/{userId}/children/{childId}/verseProgress/{verseId}": {
+      "schema": { "$ref": "VerseProgress" },
+      "description": "Per-child weekly memory verse fill-in-the-blank completions."
+    },
+    "/families/{userId}/children/{childId}/placedStickers/{placementId}": {
+      "schema": { "$ref": "PlacedSticker" },
+      "description": "Per-child placed sticker coordinates and transform inside album scenes."
+    }
+  }
+}

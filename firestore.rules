@@ -1,0 +1,445 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStoryId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 40 && id.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isPinHash(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidFamilyProfile(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.childName is string
+        && data.childName.size() >= 1
+        && data.childName.size() <= 40
+        && data.dailyLimitMinutes is number
+        && data.dailyLimitMinutes >= 5
+        && data.dailyLimitMinutes <= 120
+        && data.bedtimeEnabled is bool
+        && data.bedtimeHour is number
+        && data.bedtimeHour >= 17
+        && data.bedtimeHour <= 22
+        && (!('wakeHour' in data) || (data.wakeHour is number && data.wakeHour >= 5 && data.wakeHour <= 12))
+        && isPinHash(data.parentPinHash)
+        && data.narrationVoice is string
+        && data.narrationVoice.size() <= 16
+        && data.narrationVoice in ['Kore', 'Puck', 'Zephyr']
+        && data.totalStars is number
+        && data.totalStars >= 0
+        && data.totalStars <= 10000
+        && data.streakDays is number
+        && data.streakDays >= 0
+        && data.streakDays <= 3650
+        && isDateKey(data.lastActiveDate)
+        && data.todayMinutesUsed is number
+        && data.todayMinutesUsed >= 0
+        && data.todayMinutesUsed <= 1440
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChildProfile(data, userId, childId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidId(data.childId)
+        && data.childId == childId
+        && data.childId.size() <= 64
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 40
+        && data.avatarColor is string
+        && data.avatarColor.size() <= 16
+        && data.avatarColor in ['sky', 'amber', 'emerald', 'coral', 'indigo', 'teal']
+        && data.avatarIcon is string
+        && data.avatarIcon.size() <= 16
+        && data.avatarIcon in ['sun', 'star', 'heart', 'cloud', 'bird', 'fish']
+        && data.dailyLimitMinutes is number
+        && data.dailyLimitMinutes >= 5
+        && data.dailyLimitMinutes <= 120
+        && data.totalStars is number
+        && data.totalStars >= 0
+        && data.totalStars <= 10000
+        && data.streakDays is number
+        && data.streakDays >= 0
+        && data.streakDays <= 3650
+        && isDateKey(data.lastActiveDate)
+        && data.todayMinutesUsed is number
+        && data.todayMinutesUsed >= 0
+        && data.todayMinutesUsed <= 1440
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryProgress(data, userId, storyId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidStoryId(data.storyId)
+        && data.storyId == storyId
+        && data.completed is bool
+        && data.lastPageIndex is number
+        && data.lastPageIndex >= 0
+        && data.lastPageIndex <= 10
+        && data.bestQuizScore is number
+        && data.bestQuizScore >= 0
+        && data.bestQuizScore <= 10
+        && data.totalQuizQuestions is number
+        && data.totalQuizQuestions >= 1
+        && data.totalQuizQuestions <= 10
+        && data.bestQuizScore <= data.totalQuizQuestions
+        && data.starsEarned is number
+        && data.starsEarned >= 0
+        && data.starsEarned <= 5
+        && data.updatedAt is timestamp;
+    }
+
+    function isWeekKey(val) {
+      return val is string && val.size() == 8 && val.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    function isValidVerseProgress(data, userId, verseId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidStoryId(data.verseId)
+        && data.verseId == verseId
+        && isWeekKey(data.weekKey)
+        && data.solved is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlacedSticker(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidStoryId(data.stickerId)
+        && data.sceneId is string
+        && data.sceneId.size() <= 16
+        && data.sceneId in ['garden', 'ocean', 'starry']
+        && data.x is number
+        && data.x >= 0
+        && data.x <= 100
+        && data.y is number
+        && data.y >= 0
+        && data.y <= 100
+        && data.size is string
+        && data.size.size() <= 8
+        && data.size in ['sm', 'md', 'lg']
+        && data.rotate is number
+        && data.rotate >= -45
+        && data.rotate <= 45
+        && data.z is number
+        && data.z >= 1
+        && data.z <= 500
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReadingSession(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isDateKey(data.dateKey)
+        && data.minutes is number
+        && data.minutes >= 0.1
+        && data.minutes <= 180
+        && isValidStoryId(data.storyId)
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Family Profile Document ----
+    match /families/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'childName', 'dailyLimitMinutes', 'bedtimeEnabled',
+          'bedtimeHour', 'parentPinHash', 'narrationVoice', 'totalStars',
+          'streakDays', 'lastActiveDate', 'todayMinutesUsed', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'childName', 'dailyLimitMinutes', 'bedtimeEnabled',
+          'bedtimeHour', 'wakeHour', 'parentPinHash', 'narrationVoice', 'totalStars',
+          'streakDays', 'lastActiveDate', 'todayMinutesUsed', 'createdAt', 'updatedAt'
+        ])
+        && isValidFamilyProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidFamilyProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update parental controls
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'childName', 'dailyLimitMinutes', 'bedtimeEnabled',
+            'bedtimeHour', 'wakeHour', 'parentPinHash', 'narrationVoice', 'updatedAt'
+          ])
+          ||
+          // Action: Update reading activity, screen time, and stars
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'totalStars', 'streakDays', 'lastActiveDate', 'todayMinutesUsed', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // ---- Legacy Story Progress Subcollection ----
+      match /storyProgress/{storyId} {
+        allow get: if isValidId(userId) && isValidStoryId(storyId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidStoryId(storyId)
+          && incoming().keys().hasAll([
+            'ownerId', 'storyId', 'completed', 'lastPageIndex',
+            'bestQuizScore', 'totalQuizQuestions', 'starsEarned', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'storyId', 'completed', 'lastPageIndex',
+            'bestQuizScore', 'totalQuizQuestions', 'starsEarned', 'updatedAt'
+          ])
+          && isValidStoryProgress(incoming(), userId, storyId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/families/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidStoryId(storyId)
+          && isValidStoryProgress(incoming(), userId, storyId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().storyId == existing().storyId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completed', 'lastPageIndex', 'bestQuizScore',
+            'totalQuizQuestions', 'starsEarned', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidStoryId(storyId) && isOwner(userId);
+      }
+
+      // ---- Legacy Reading Session Logs ----
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && incoming().keys().hasAll([
+            'ownerId', 'dateKey', 'minutes', 'storyId', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'dateKey', 'minutes', 'storyId', 'createdAt'
+          ])
+          && isValidReadingSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/families/$(userId));
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      // ---- Sibling Child Profiles Subcollection ----
+      match /children/{childId} {
+        allow get: if isValidId(userId) && isValidId(childId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(childId)
+          && incoming().keys().hasAll([
+            'ownerId', 'childId', 'name', 'avatarColor', 'avatarIcon',
+            'dailyLimitMinutes', 'totalStars', 'streakDays',
+            'lastActiveDate', 'todayMinutesUsed', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'childId', 'name', 'avatarColor', 'avatarIcon',
+            'dailyLimitMinutes', 'totalStars', 'streakDays',
+            'lastActiveDate', 'todayMinutesUsed', 'updatedAt'
+          ])
+          && isValidChildProfile(incoming(), userId, childId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/families/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(childId)
+          && isValidChildProfile(incoming(), userId, childId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().childId == existing().childId
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'avatarColor', 'avatarIcon', 'dailyLimitMinutes', 'updatedAt'
+            ])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalStars', 'streakDays', 'lastActiveDate', 'todayMinutesUsed', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId) && isValidId(childId) && isOwner(userId);
+
+        match /storyProgress/{storyId} {
+          allow get: if isValidId(userId) && isValidId(childId) && isValidStoryId(storyId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(childId)
+            && isValidStoryId(storyId)
+            && incoming().keys().hasAll([
+              'ownerId', 'storyId', 'completed', 'lastPageIndex',
+              'bestQuizScore', 'totalQuizQuestions', 'starsEarned', 'updatedAt'
+            ])
+            && incoming().keys().hasOnly([
+              'ownerId', 'storyId', 'completed', 'lastPageIndex',
+              'bestQuizScore', 'totalQuizQuestions', 'starsEarned', 'updatedAt'
+            ])
+            && isValidStoryProgress(incoming(), userId, storyId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/families/$(userId)/children/$(childId));
+
+          allow update: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(childId)
+            && isValidStoryId(storyId)
+            && isValidStoryProgress(incoming(), userId, storyId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().storyId == existing().storyId
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'completed', 'lastPageIndex', 'bestQuizScore',
+              'totalQuizQuestions', 'starsEarned', 'updatedAt'
+            ]);
+
+          allow delete: if isValidId(userId) && isValidId(childId) && isValidStoryId(storyId) && isOwner(userId);
+        }
+
+        match /sessions/{sessionId} {
+          allow get: if isValidId(userId) && isValidId(childId) && isValidId(sessionId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(childId)
+            && isValidId(sessionId)
+            && incoming().keys().hasAll([
+              'ownerId', 'dateKey', 'minutes', 'storyId', 'createdAt'
+            ])
+            && incoming().keys().hasOnly([
+              'ownerId', 'dateKey', 'minutes', 'storyId', 'createdAt'
+            ])
+            && isValidReadingSession(incoming(), userId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/families/$(userId)/children/$(childId));
+
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(childId) && isValidId(sessionId) && isOwner(userId);
+        }
+
+        match /verseProgress/{verseId} {
+          allow get: if isValidId(userId) && isValidId(childId) && isValidStoryId(verseId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(childId)
+            && isValidStoryId(verseId)
+            && incoming().keys().hasAll(['ownerId', 'verseId', 'weekKey', 'solved', 'updatedAt'])
+            && incoming().keys().hasOnly(['ownerId', 'verseId', 'weekKey', 'solved', 'updatedAt'])
+            && isValidVerseProgress(incoming(), userId, verseId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/families/$(userId)/children/$(childId));
+
+          allow update: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(childId)
+            && isValidStoryId(verseId)
+            && isValidVerseProgress(incoming(), userId, verseId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().verseId == existing().verseId
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['weekKey', 'solved', 'updatedAt']);
+
+          allow delete: if isValidId(userId) && isValidId(childId) && isValidStoryId(verseId) && isOwner(userId);
+        }
+
+        match /placedStickers/{placementId} {
+          allow get: if isValidId(userId) && isValidId(childId) && isValidId(placementId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(childId)
+            && isValidId(placementId)
+            && incoming().keys().hasAll(['ownerId', 'stickerId', 'sceneId', 'x', 'y', 'size', 'rotate', 'z', 'updatedAt'])
+            && incoming().keys().hasOnly(['ownerId', 'stickerId', 'sceneId', 'x', 'y', 'size', 'rotate', 'z', 'updatedAt'])
+            && isValidPlacedSticker(incoming(), userId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/families/$(userId)/children/$(childId));
+
+          allow update: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(childId)
+            && isValidId(placementId)
+            && isValidPlacedSticker(incoming(), userId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().stickerId == existing().stickerId
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['sceneId', 'x', 'y', 'size', 'rotate', 'z', 'updatedAt']);
+
+          allow delete: if isValidId(userId) && isValidId(childId) && isValidId(placementId) && isOwner(userId);
+        }
+      }
+    }
+  }
+}
