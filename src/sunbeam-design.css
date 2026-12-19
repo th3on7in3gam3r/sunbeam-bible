@@ -414,3 +414,7 @@ html:not([lang="en"]) .sb-journey-icon svg { width:19px; height:19px; }
 .sb-header-dark .sb-lang { background:#33261a; border-color:#59432b; }
 .sb-header-dark .sb-lang button { color:#e8d5b5; }
 .sb-header-dark .sb-lang button.is-on { background:#d99c2c; color:#241b12; box-shadow:none; }
+
+/* Phones: sideways drags on the book turn the page; up-and-down still scrolls the screen.
+   Without this the browser claims a slow drag as a scroll and the page springs back. */
+.sb-book, .sb-book * { touch-action: pan-y pinch-zoom; }

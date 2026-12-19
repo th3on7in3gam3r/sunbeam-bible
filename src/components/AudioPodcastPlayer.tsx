@@ -36,6 +36,7 @@ import {
 import { BibleStory, NarrationVoice, StoryProgress } from '../types/bible';
 import { StoryArtwork } from './StoryArtwork';
 import { canReadAloud, getLang, pickDeviceVoice, speechTag, t, useLang } from '../i18n';
+import { getAudioPlayer, stopIfMine, unlockAudio } from '../lib/audioUnlock';
 
 type SleepTimerMode = 'off' | '5' | '10' | '15' | '30' | 'story';
 type PodcastSpeed = 0.8 | 0.95 | 1.1;
@@ -233,6 +234,7 @@ export function useStoryPodcast({
   const currentChapter = chapters[Math.min(chapterIndex, chapters.length - 1)] ?? chapters[0];
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioSrcRef = useRef<string | null>(null);
   const usingSpeechRef = useRef(false);
   const requestIdRef = useRef(0);
   const advanceTimerRef = useRef<number | null>(null);
@@ -276,8 +278,7 @@ export function useStoryPodcast({
     requestIdRef.current += 1;
     clearTimers();
     if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = '';
+      stopIfMine(audioRef.current, audioSrcRef.current);
       audioRef.current = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -517,9 +518,10 @@ export function useStoryPodcast({
       setUsingSpeech(false);
       clearTimers();
 
-      const audio = new Audio(url);
+      const audio = getAudioPlayer(url);
       audio.playbackRate = speedRef.current;
       audioRef.current = audio;
+      audioSrcRef.current = audio.src;
       const est = estimateDuration(text, speedRef.current);
 
       audio.onloadedmetadata = () => {
@@ -556,6 +558,8 @@ export function useStoryPodcast({
 
   const startChapterPlayback = useCallback(
     async (story: BibleStory, chIdx: number) => {
+      // Wake sound while still inside the tap (iPhone); harmless when a chapter auto-advances.
+      unlockAudio();
       const storyChapters = buildStoryChapters(story);
       const safeIdx = Math.max(0, Math.min(storyChapters.length - 1, chIdx));
       const chapter = storyChapters[safeIdx];

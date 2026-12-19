@@ -66,6 +66,33 @@ interface StoryReaderProps {
   onBackHome: () => void;
 }
 
+/**
+ * Turn back one page. The library's flipPrev aims at a fixed point near the book's left edge,
+ * which misses the page in the single-page (phone) layout, so there we go to the previous page directly.
+ */
+function turnBack(pf: PageFlip) {
+  if (pf.getOrientation() !== 'portrait') {
+    pf.flipPrev('bottom');
+    return;
+  }
+  if (pf.getCurrentPageIndex() <= 0) return;
+  // Internals: the visible page spans [left + pageWidth, left + 2 * pageWidth]; aim at its bottom-left corner.
+  const lib = pf as unknown as {
+    getSettings(): { disableFlipByClick: boolean };
+    getRender(): { getRect(): { left: number; pageWidth: number; height: number } };
+    flipController: { flip(pos: { x: number; y: number }): void };
+  };
+  const settings = lib.getSettings();
+  const rect = lib.getRender().getRect();
+  const keep = settings.disableFlipByClick;
+  settings.disableFlipByClick = false;
+  try {
+    lib.flipController.flip({ x: rect.left + rect.pageWidth + 10, y: rect.height - 2 });
+  } finally {
+    settings.disableFlipByClick = keep;
+  }
+}
+
 export function StoryReader({
   story,
   initialPage,
@@ -425,6 +452,46 @@ export function StoryReader({
 
     pf.loadFromHTML(pageNodes);
     flipRef.current = pf;
+
+    // Phones: a slow sideways finger drag should turn the page. The library springs a drag back
+    // unless it travels past the book's left edge, and the browser may claim it as a scroll first.
+    // So once a drag is clearly sideways we keep it, and on release we turn the page ourselves.
+    // Up-and-down still scrolls; quick flicks are still handled by the library.
+    let touchStartPt: { x: number; y: number; at: number; page: number } | null = null;
+    let claimed = false;
+    const onTouchStart = (e: TouchEvent) => {
+      const t0 = e.touches[0];
+      touchStartPt = t0 ? { x: t0.clientX, y: t0.clientY, at: Date.now(), page: pf.getCurrentPageIndex() } : null;
+      claimed = false;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const t0 = e.touches[0];
+      if (!touchStartPt || !t0) return;
+      const dx = Math.abs(t0.clientX - touchStartPt.x);
+      const dy = Math.abs(t0.clientY - touchStartPt.y);
+      if (!claimed && dx > 8 && dx > dy) claimed = true;
+      if (claimed) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation(); // the library doesn't half-fold the page; we turn it on release
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const start = touchStartPt;
+      const t0 = e.changedTouches[0];
+      touchStartPt = null;
+      if (!claimed || !start || !t0) return;
+      claimed = false;
+      const dx = t0.clientX - start.x;
+      window.setTimeout(() => {
+        // Skip if the library already turned it (quick flick).
+        if (flipRef.current !== pf || (pf as unknown as { getState(): string }).getState() !== 'read' || pf.getCurrentPageIndex() !== start.page) return;
+        if (dx < -36) pf.flipNext('bottom');
+        else if (dx > 36) turnBack(pf);
+      }, 30);
+    };
+    bookMount.addEventListener('touchstart', onTouchStart, { passive: true });
+    bookMount.addEventListener('touchmove', onTouchMove, { passive: false });
+    bookMount.addEventListener('touchend', onTouchEnd, { passive: true });
     // The spine shadow sits in the middle of a two-page spread, or on the left of a single page.
     outer.dataset.orientation = pf.getOrientation();
     pf.on('changeOrientation', (e) => {
@@ -432,6 +499,9 @@ export function StoryReader({
     });
 
     return () => {
+      bookMount.removeEventListener('touchstart', onTouchStart);
+      bookMount.removeEventListener('touchmove', onTouchMove);
+      bookMount.removeEventListener('touchend', onTouchEnd);
       try {
         pf.destroy();
       } catch {
@@ -495,7 +565,7 @@ export function StoryReader({
 
   const handleFlipPrev = () => {
     if (flipRef.current) {
-      flipRef.current.flipPrev('bottom');
+      turnBack(flipRef.current);
     } else if (pageIndex > 0) {
       setPageIndex(pageIndex - 1);
     }

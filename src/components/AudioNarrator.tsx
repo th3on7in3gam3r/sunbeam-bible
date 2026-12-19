@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Pause, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { NarrationVoice } from '../types/bible';
 import { canReadAloud, pickDeviceVoice, speechTag, t, useLang } from '../i18n';
+import { getAudioPlayer, stopIfMine, unlockAudio } from '../lib/audioUnlock';
 
 interface AudioNarratorProps {
   heading: string;
@@ -71,6 +72,7 @@ export function AudioNarrator({
   const [duration, setDuration] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioSrcRef = useRef<string | null>(null);
   const usingSpeechRef = useRef(false);
   const requestIdRef = useRef(0);
   const onCompleteRef = useRef(onComplete);
@@ -96,8 +98,8 @@ export function AudioNarrator({
     requestIdRef.current += 1;
     clearFallbackTimer();
     if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      stopIfMine(audioRef.current, audioSrcRef.current);
+      audioRef.current = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -216,9 +218,10 @@ export function AudioNarrator({
   const playAudioUrl = (url: string) => {
     usingSpeechRef.current = false;
     clearFallbackTimer();
-    const audio = new Audio(url);
+    const audio = getAudioPlayer(url);
     audio.playbackRate = slowMode ? 0.85 : 1.0;
     audioRef.current = audio;
+    audioSrcRef.current = audio.src;
 
     audio.onloadedmetadata = () => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -270,6 +273,8 @@ export function AudioNarrator({
       return;
     }
 
+    // Wake sound during the tap, so the voice may play after it downloads (iPhone).
+    unlockAudio();
     setNotice(null);
     setProgress(0);
     setCurrentTime(0);

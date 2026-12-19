@@ -1,3 +1,4 @@
+import { getAudioPlayer, stopIfMine, unlockAudio } from './audioUnlock';
 import { canReadAloud, getLang, pickDeviceVoice, speechTag } from '../i18n';
 import { NarrationVoice } from '../types/bible';
 
@@ -27,13 +28,15 @@ export function speakTextOnce(
 ): SpeechController {
   let cancelled = false;
   let audio: HTMLAudioElement | null = null;
+  let audioSrc: string | null = null;
   const lang = getLang();
+  // Called from a tap: wake sound now so it may play after the voice downloads (iPhone).
+  unlockAudio();
 
   const stop = () => {
     cancelled = true;
     if (audio) {
-      audio.pause();
-      audio.currentTime = 0;
+      stopIfMine(audio, audioSrc);
       audio = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -73,7 +76,8 @@ export function speakTextOnce(
   const cacheKey = `${lang}:${voice}:${text}`;
   const cachedUrl = audioUrlCache.get(cacheKey);
   if (cachedUrl) {
-    audio = new Audio(cachedUrl);
+    audio = getAudioPlayer(cachedUrl);
+    audioSrc = audio.src;
     audio.onended = () => {
       if (!cancelled) onStateChange?.('idle');
     };
@@ -103,7 +107,8 @@ export function speakTextOnce(
       }
       const url = base64ToWavUrl(data.audioBase64, data.mimeType || 'audio/wav');
       audioUrlCache.set(cacheKey, url);
-      audio = new Audio(url);
+      audio = getAudioPlayer(url);
+      audioSrc = audio.src;
       audio.onended = () => {
         if (!cancelled) onStateChange?.('idle');
       };
