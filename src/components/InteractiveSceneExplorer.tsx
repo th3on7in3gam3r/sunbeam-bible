@@ -187,12 +187,12 @@ export function InteractiveSceneExplorer({
 
       {/* Large Interactive Picture Canvas */}
       <div
-        className={`relative w-full aspect-[16/9] min-h-[260px] max-h-[460px] overflow-hidden ${
+        className={`relative mx-auto w-full max-w-[900px] overflow-hidden ${pageIndex === 0 ? 'aspect-[16/9]' : ''} ${
           bedtimeMode ? 'bg-[#241B12]' : 'bg-sky-50'
         }`}
       >
         <div className={`w-full h-full ${bedtimeMode ? 'bedtime-art-filter' : ''}`}>
-          <StorySceneArt story={story} pageIndex={pageIndex} className="w-full h-full" />
+          <StorySceneArt story={story} pageIndex={pageIndex} className={pageIndex === 0 ? "w-full h-full" : "w-full h-auto block"} />
         </div>
 
         {hotspots.map((spot) => {

@@ -350,3 +350,9 @@
   body.sb-print-award .sb-award-print, body.sb-print-award .sb-award-print * { visibility:visible !important; }
   body.sb-print-award .sb-award-print { position:fixed; left:0; top:0; width:100%; border-radius:0; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
+@media (max-width:1024px) {
+  .sbp-shell { grid-template-columns:minmax(0,1fr); }
+  .sbp .sbp-grid-2[style] { grid-template-columns:minmax(0,1fr) !important; }
+  .sbp-side,.sbp-grid-2 > * { min-width:0; }
+  .sbp-main .sbp-btn { white-space:normal; }
+}

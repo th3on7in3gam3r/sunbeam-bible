@@ -38,6 +38,7 @@ import {
 } from './types/bible';
 import { AudioPodcastView, PodcastMiniBar, useStoryPodcast } from './components/AudioPodcastPlayer';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { Themes, useTheme } from './components/Themes';
 import { HomeLibrary } from './components/HomeLibrary';
 import { ScreenTimeGate } from './components/ScreenTimeGate';
 import { TopBar } from './components/TopBar';
@@ -699,6 +700,7 @@ function SunbeamBibleApp() {
     sessionBedtimeOverride !== null
       ? sessionBedtimeOverride
       : Boolean(family.readerPrefs.bedtimeMode || isScheduledBedtimeNow);
+  const theme = useTheme(user?.uid, family.activeChildId);
   const isReaderBedtime = view === 'reader' && effectiveBedtimeMode;
   const isListenView = view === 'listen';
   const isDarkShell = isReaderBedtime || isListenView;
@@ -715,6 +717,8 @@ function SunbeamBibleApp() {
 
   return (
     <div
+      data-world={view !== 'parents' && !isDarkShell && theme.name !== 'Storybook' ? theme.name : undefined}
+      style={view !== 'parents' && !isDarkShell ? theme.style : undefined}
       className={`min-h-screen flex flex-col transition-colors duration-300 ${
         isReaderBedtime
           ? 'bg-[#241B12] text-[#FAF0DA]'
@@ -737,6 +741,10 @@ function SunbeamBibleApp() {
       />}
 
       <main className="flex-1">
+        {view === 'home' && theme.allowed && <details key={theme.key} className="theme-quick">
+          <summary>My themes · {theme.name}</summary>
+          <Themes state={theme} />
+        </details>}
         <Suspense fallback={<PageLoading dark={isDarkShell} />}>
           {view === 'home' && (
             <HomeLibrary
@@ -832,6 +840,7 @@ function SunbeamBibleApp() {
 
           {view === 'parents' && (
             <ParentControls
+              theme={theme}
               family={family}
               user={user}
               cloudStatus={cloudStatus}

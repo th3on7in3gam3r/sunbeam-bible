@@ -235,7 +235,7 @@ export function StoryReader({
       const inner = document.createElement('div');
       inner.className = 'flex flex-col h-full min-h-0';
 
-      // Artwork frame (top 48%)
+      // Artwork frame (top 42%)
       const artWrap = document.createElement('div');
       artWrap.className = `relative w-full h-[42%] min-h-[150px] overflow-hidden shrink-0 ${
         isBedtime ? 'bg-[#3B2D1E] bedtime-art-filter' : 'bg-sky-50'
@@ -372,8 +372,8 @@ export function StoryReader({
       maxHeight: 740,
       // With "reduce motion" on, pages change almost instantly instead of curling.
       drawShadow: !reducedMotion,
-      maxShadowOpacity: isBedtime ? 0.14 : readerPrefs.calmMode ? 0.16 : 0.34,
-      flippingTime: reducedMotion ? 120 : isBedtime ? 820 : readerPrefs.calmMode ? 520 : 680,
+      maxShadowOpacity: isBedtime ? 0.14 : readerPrefs.calmMode ? 0.16 : 0.27,
+      flippingTime: reducedMotion ? 1 : isBedtime ? 820 : readerPrefs.calmMode ? 520 : 740,
       usePortrait: true,
       showCover: false,
       startPage: startIdx,

@@ -1,3 +1,4 @@
+import { themes as palettes, type ThemeState } from './Themes';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { User } from 'firebase/auth';
 import {
@@ -66,6 +67,7 @@ import thWoodland from '../assets/parent/th-woodland.webp';
 import thKingdom from '../assets/parent/th-kingdom.webp';
 
 interface ParentControlsProps {
+  theme: ThemeState;
   family: FamilyState;
   user: User | null;
   cloudStatus: 'local' | 'syncing' | 'synced' | 'error';
@@ -106,12 +108,12 @@ const VOICES: { id: NarrationVoice; label: string }[] = [
   { id: 'Zephyr', label: 'Gentle & Bright Storyteller (Zephyr)' },
 ];
 const THEMES = [
-  { id: 'storybook', name: 'Storybook', art: thStorybook, live: true },
-  { id: 'garden', name: 'Soft Garden', art: thGarden, live: false },
-  { id: 'ocean', name: 'Ocean Adventure', art: thOcean, live: false },
-  { id: 'starry', name: 'Starry Night', art: thStarry, live: false },
-  { id: 'woodland', name: 'Woodland', art: thWoodland, live: false },
-  { id: 'kingdom', name: 'Golden Kingdom', art: thKingdom, live: false },
+  { id: 'storybook', name: 'Storybook', art: thStorybook },
+  { id: 'garden', name: 'Soft Garden', art: thGarden },
+  { id: 'ocean', name: 'Ocean Adventure', art: thOcean },
+  { id: 'starry', name: 'Starry Night', art: thStarry },
+  { id: 'woodland', name: 'Woodland', art: thWoodland },
+  { id: 'kingdom', name: 'Golden Kingdom', art: thKingdom },
 ];
 
 function getLast7Days(): { key: string; label: string }[] {
@@ -178,6 +180,7 @@ function Stars({ earned, total }: { earned: number; total: number }) {
 }
 
 export function ParentControls({
+  theme,
   family,
   user,
   cloudStatus,
@@ -227,6 +230,16 @@ export function ParentControls({
   const [talkStoryId, setTalkStoryId] = useState<string>(BIBLE_STORIES[0].id);
   const [showAllStories, setShowAllStories] = useState(false);
   const [previewBedtime, setPreviewBedtime] = useState(false);
+
+  const [chosen, choose] = useState(theme.name);
+  const [allowChoice, allow] = useState(theme.allowed);
+  const [themeMessage, report] = useState('');
+  const preview = palettes.find(t => t[0] === chosen) ?? palettes[0];
+  useEffect(() => {
+    choose(theme.name);
+    allow(theme.allowed);
+    report('');
+  }, [theme.key, section, unlocked]);
 
   // Keep the form in step with whichever child is being viewed.
   useEffect(() => {
@@ -432,7 +445,7 @@ export function ParentControls({
   const todayKey = getTodayKey();
   const dailyTotals = last7.map((d) => {
     const logged = family.sessions.filter((s) => s.dateKey === d.key).reduce((acc, s) => acc + s.minutes, 0);
-    const total = d.key === todayKey ? Math.max(logged, family.todayMinutesUsed) : logged;
+    const total = d.key === todayKey ? family.todayMinutesUsed : logged;
     return { ...d, minutes: Math.round(total) };
   });
   const limit = activeChild.dailyLimitMinutes;
@@ -788,9 +801,9 @@ export function ParentControls({
             <h2>Current theme</h2>
           </div>
           <div className="sbp-row-wrap" style={{ flexWrap: 'nowrap' }}>
-            <img src={themeCardArt} alt="" aria-hidden="true" style={{ width: '52%', maxWidth: 210, height: 'auto' }} />
+            <img src={theme.name === 'Storybook' ? themeCardArt : theme.image} alt="" aria-hidden="true" style={{ width: '52%', maxWidth: 210, height: 'auto' }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <strong style={{ fontSize: 21, fontFamily: '"Sunbeam Fraunces",Georgia,serif' }}>Storybook</strong>
+              <strong style={{ fontSize: 21, fontFamily: '"Sunbeam Fraunces",Georgia,serif' }}>{theme.name}</strong>
               <button type="button" className="sbp-btn" onClick={() => goTo('themes')}>
                 Change theme
               </button>
@@ -1184,9 +1197,9 @@ export function ParentControls({
               <div className="sbp-field-row">
                 <span className="sbp-label">Theme</span>
                 <div className="sbp-row-wrap" style={{ flexWrap: 'nowrap' }}>
-                  <img src={thStorybook} alt="" aria-hidden="true" style={{ width: 150, height: 64, objectFit: 'cover', borderRadius: 10 }} />
+                  <img src={theme.image} alt="" aria-hidden="true" style={{ width: 150, height: 64, objectFit: 'cover', borderRadius: 10 }} />
                   <div>
-                    <div style={{ fontSize: 17 }}>Storybook Theme</div>
+                    <div style={{ fontSize: 17 }}>{theme.name}</div>
                     <button type="button" className="sbp-link" onClick={() => goTo('themes')}>
                       Change theme
                     </button>
@@ -1221,32 +1234,35 @@ export function ParentControls({
         <div className="sbp-stack">
           <div className="sbp-themes" role="radiogroup" aria-label="Themes">
             {THEMES.map((t) => {
-              const current = t.id === 'storybook';
+              const current = t.name === chosen;
               return (
                 <button
                   key={t.id}
                   type="button"
                   role="radio"
                   aria-checked={current}
-                  aria-disabled={!t.live}
-                  className={`sbp-theme ${current ? 'is-current' : ''} ${t.live ? '' : 'is-soon'}`}
-                  onClick={() => undefined}
+                  className={`sbp-theme ${current ? 'is-current' : ''}`}
+                  onClick={() => { choose(t.name); report(''); }}
                 >
                   <img src={t.art} alt="" aria-hidden="true" />
-                  {!t.live && <span className="sbp-theme-soon">Coming soon</span>}
                   <span className="sbp-theme-name">
                     <i aria-hidden="true">{current && <Check width={16} height={16} strokeWidth={3} />}</i>
                     {t.name}
                   </span>
-                  {current && <span className="sbp-theme-pill">Current theme</span>}
+                  {t.name === theme.name && <span className="sbp-theme-pill">Current theme</span>}
                 </button>
               );
             })}
           </div>
-          <p className="sbp-sub">
-            Storybook is the look every child sees today. The other worlds are still being painted and will appear here, ready to pick,
-            when they’re finished.
-          </p>
+          <label className="flex items-center gap-3">
+            <input type="checkbox" checked={allowChoice} onChange={e => { allow(e.target.checked); report(''); }} />
+            Let {firstName} choose a theme in Kids View
+          </label>
+          <button type="button" className="sbp-btn sbp-btn-primary" onClick={() => {
+            const stored = theme.save({name:chosen, allowed:allowChoice});
+            report(stored ? 'Theme saved on this device.' : 'Applied for this session only. Storage unavailable.');
+          }}>Save theme</button>
+          <p role="status" className="sbp-sub">{themeMessage || 'Themes are saved for each reader on this device.'}</p>
         </div>
 
         <section className="sbp-card sbp-preview">
@@ -1257,10 +1273,10 @@ export function ParentControls({
             <div className="sbp-preview-bar">
               <img src={sunArt} alt="" /> Sunbeam Bible
             </div>
-            <div className="sbp-preview-hero" style={{ backgroundImage: `url(${heroArt})` }}>
+            <div className="sbp-preview-hero" style={{ backgroundImage: `url(${chosen === 'Storybook' ? heroArt : preview[1]})` }}>
               <div>
                 <strong>Hello, {firstName}!</strong>
-                <span>
+                <span style={{background:preview[2]}}>
                   <BookOpen width={15} height={15} /> Start reading
                 </span>
               </div>
