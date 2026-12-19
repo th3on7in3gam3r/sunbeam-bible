@@ -13,8 +13,8 @@ import prayerArt from '../assets/home/prayer.webp';
 import journeyArt from '../assets/home/journey.webp';
 import shelfArt from '../assets/home/shelf.webp';
 import sunArt from '../assets/home/sun.webp';
-import leafLeftArt from '../assets/home/leafTL.webp';
-import leafRightArt from '../assets/home/leafTR.webp';
+import heroArt from '../assets/home/hero-banner.webp';
+import heroArtSmall from '../assets/home/hero-banner-sm.webp';
 
 interface HomeLibraryProps {
   family: FamilyState;
@@ -71,12 +71,12 @@ export function HomeLibrary({
 
   return (
     <div className="sb-home">
-      <img src={leafLeftArt} alt="" aria-hidden="true" className="sb-leaf sb-leaf-left" />
-      <img src={leafRightArt} alt="" aria-hidden="true" className="sb-leaf sb-leaf-right" />
-
       {/* Greeting, open storybook and reading journey */}
       <section className="sb-hero" aria-label="Your next Bible adventure">
-        <div className="sb-hero-panel">
+        <div
+          className="sb-hero-panel"
+          style={{ '--sb-hero-art': `url(${heroArt})`, '--sb-hero-art-sm': `url(${heroArtSmall})` } as CSSProperties}
+        >
           <div className="sb-hero-copy">
             <h1>
               Hello, {family.controls.childName}!
@@ -120,23 +120,13 @@ export function HomeLibrary({
             )}
           </div>
 
+          {/* The painted storybook in the banner opens today's story */}
           <button
             type="button"
-            className="sb-openbook"
+            className="sb-hero-book"
             onClick={() => onOpenStory(featuredStory)}
             aria-label={`Open the storybook: ${featuredStory.title}`}
-          >
-            <span className="sb-openbook-cover" aria-hidden="true" />
-            <span className="sb-openbook-stack" aria-hidden="true" />
-            <span className="sb-openbook-page is-left">
-              <StoryArtwork key={`l-${featuredStory.id}`} story={featuredStory} className="sb-openbook-art" />
-            </span>
-            <span className="sb-openbook-page is-right" aria-hidden="true">
-              <StoryArtwork key={`r-${featuredStory.id}`} story={featuredStory} className="sb-openbook-art" />
-            </span>
-            <span className="sb-openbook-gutter" aria-hidden="true" />
-            <span className="sb-openbook-ribbon" aria-hidden="true" />
-          </button>
+          />
         </div>
 
         <aside className="sb-journey" aria-labelledby="sb-journey-title">

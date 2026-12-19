@@ -724,7 +724,9 @@ function SunbeamBibleApp() {
               : 'bg-[#131829] text-slate-100'
             : view === 'reader' && family.readerPrefs.calmMode
               ? 'bg-[#F2EFE6] text-slate-900'
-              : 'bg-[#FBF7EE] text-slate-900'
+              : view === 'home'
+                ? 'sb-parchment-page bg-[#FBF3DF] text-slate-900'
+                : 'bg-[#FBF7EE] text-slate-900'
       }`}
     >
       <TopBar
