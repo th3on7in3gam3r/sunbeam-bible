@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./sunbeam-design.css";
+@import "./sunbeam-parent.css";
 
 @theme {
   --font-display: "Sunbeam Nunito", ui-rounded, system-ui, sans-serif;

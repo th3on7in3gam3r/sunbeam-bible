@@ -729,12 +729,12 @@ function SunbeamBibleApp() {
                 : 'bg-[#FBF7EE] text-slate-900'
       }`}
     >
-      <TopBar
+      {view !== 'parents' && <TopBar
         currentView={view}
         bedtimeDim={isDarkShell}
         onNavigate={navigateTo}
         onStartReading={handleStartReading}
-      />
+      />}
 
       <main className="flex-1">
         <Suspense fallback={<PageLoading dark={isDarkShell} />}>
@@ -842,6 +842,7 @@ function SunbeamBibleApp() {
                 setManualLock(true);
                 navigateTo('home');
               }}
+              onBackToKids={() => navigateTo('home')}
               onSignIn={handleSignIn}
               onSignOut={handleSignOut}
               onSaveControls={handleSaveControls}
