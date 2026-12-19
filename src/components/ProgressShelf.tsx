@@ -1,4 +1,6 @@
-import { Award, CheckCircle2, Flame, Palette, Star } from 'lucide-react';
+import '../studio.css';
+import album from '../assets/home/stickers.webp';
+import { CheckCircle2, Flame, Palette, Star } from 'lucide-react';
 import { computeUnlockedStickerIds, STICKER_CATALOG, STORY_TO_STICKER_MAP } from '../data/stickers';
 import { BIBLE_STORIES, TOTAL_POSSIBLE_STARS } from '../data/stories';
 import { AlbumSceneId, BibleStory, FamilyState, StickerPlacement } from '../types/bible';
@@ -40,59 +42,19 @@ export function ProgressShelf({
   ).size;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
-      {/* Summary Header */}
-      <div className="bg-gradient-to-br from-amber-50 via-white to-sky-50 border border-amber-200 rounded-3xl p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2.5">
-          <p className="text-sm font-semibold text-amber-800">
-            {family.controls.childName}’s Rewards & Stickers
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 text-balance">
-            Your Sticker Reward Album
-          </h1>
-          <p className="text-slate-600 text-base max-w-xl">
-            Collect Bible stickers by reading stories, answering quizzes, and solving the weekly Memory Verse game.
-          </p>
-          <button
-            type="button"
-            onClick={onOpenColoring}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 text-sm font-semibold hover:bg-amber-50 transition-colors cursor-pointer min-h-[40px]"
-          >
-            <Palette className="w-4 h-4 text-amber-600" />
-            Printable Coloring Pages
-          </button>
+    <div className="creative">
+      <header className="craft-heading">
+        <img src={album} alt="" />
+        <div>
+          <h1>My sticker album</h1>
+          <p>{family.controls.childName} · {unlockedCount} of {STICKER_CATALOG.length} stickers collected</p>
         </div>
-
-        <div className="flex items-center gap-5 sm:gap-7 shrink-0">
-          <div className="text-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-100 text-amber-500 flex items-center justify-center mx-auto mb-2 animate-wiggle-soft">
-              <Star className="w-7 h-7 sm:w-8 sm:h-8 fill-amber-400" />
-            </div>
-            <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-              {family.totalStars}
-            </p>
-            <p className="text-xs font-medium text-slate-500">Stars</p>
-          </div>
-          <div className="text-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center mx-auto mb-2">
-              <Flame className="w-7 h-7 sm:w-8 sm:h-8" />
-            </div>
-            <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-              {family.streakDays}
-            </p>
-            <p className="text-xs font-medium text-slate-500">Day Streak</p>
-          </div>
-          <div className="text-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2">
-              <Award className="w-7 h-7 sm:w-8 sm:h-8" />
-            </div>
-            <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-              {unlockedCount}/{STICKER_CATALOG.length}
-            </p>
-            <p className="text-xs font-medium text-slate-500">Stickers</p>
-          </div>
+        <div className="craft-actions">
+          <span><Star color="#ac7014" fill="#ffcf52" />{family.totalStars} stars</span>
+          <span><Flame color="#b94821" fill="#ffb071" />{family.streakDays} day streak</span>
+          <button onClick={onOpenColoring}><Palette /> Color a page</button>
         </div>
-      </div>
+      </header>
 
       {/* Interactive Digital Sticker Album Canvas */}
       <StickerAlbum
@@ -107,9 +69,9 @@ export function ProgressShelf({
       />
 
       {/* Overall Star Progress Meter */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+      <div className="craft-paper p-5 space-y-3">
         <div className="flex items-center justify-between text-sm font-semibold">
-          <span className="text-slate-800">Journey to Star Champion · {completedStories}/{BIBLE_STORIES.length} stories read</span>
+          <span className="text-slate-800">Star Champion · {family.totalStars} of {TOTAL_POSSIBLE_STARS} stars</span>
           <span className="text-sky-700 tabular-nums">{percentComplete}%</span>
         </div>
         <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
@@ -121,11 +83,11 @@ export function ProgressShelf({
       </div>
 
       {/* Story Badges */}
-      <section className="space-y-4">
+      <section className="mt-7 space-y-4">
         <h2 className="font-display text-2xl font-bold text-slate-900">
-          Story Badges
+          Story badges <span className="text-sm font-sans tracking-normal">· {completedStories} of {BIBLE_STORIES.length} stories read</span>
         </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="badge-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {BIBLE_STORIES.map((story) => {
             const p = family.storyProgress[story.id];
             const earned = Boolean(p?.completed);
@@ -138,15 +100,15 @@ export function ProgressShelf({
                 key={story.id}
                 type="button"
                 onClick={() => onOpenStory(story)}
-                className={`p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-3 ${
+                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-3 ${
                   earned
                     ? 'bg-white border-emerald-200 hover:border-emerald-400'
-                    : 'bg-slate-50 border-slate-200 hover:border-sky-300'
+                    : 'bg-white border-stone-200 hover:border-amber-400'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   {stickerId ? (
-                    <div className={earned ? '' : 'opacity-35 grayscale'}>
+                    <div className={earned ? '' : 'opacity-70'}>
                       <StickerArt stickerId={stickerId} className="w-11 h-11" />
                     </div>
                   ) : (
