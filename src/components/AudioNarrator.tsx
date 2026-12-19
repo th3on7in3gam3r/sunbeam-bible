@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Pause, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { NarrationVoice } from '../types/bible';
+import { canReadAloud, pickDeviceVoice, speechTag, t, useLang } from '../i18n';
 
 interface AudioNarratorProps {
   heading: string;
@@ -43,6 +44,7 @@ export function AudioNarrator({
   onWordIndexChange,
   onComplete,
 }: AudioNarratorProps) {
+  const lang = useLang();
   const fullText = `${heading}. ${bodyText}`;
   const headingOffset = heading.length + 2; // accounts for ". "
 
@@ -151,11 +153,8 @@ export function AudioNarrator({
     utterance.rate = slowMode ? 0.82 : 0.96;
     utterance.pitch = voice === 'Puck' ? 1.08 : voice === 'Zephyr' ? 1.02 : 1.05;
 
-    const voices = window.speechSynthesis.getVoices();
-    const friendly =
-      voices.find((v) => /en/i.test(v.lang) && /Samantha|Google US English|Aria|Jenny|Natural/i.test(v.name)) ||
-      voices.find((v) => /en-US/i.test(v.lang)) ||
-      voices.find((v) => /en/i.test(v.lang));
+    utterance.lang = speechTag(lang);
+    const friendly = pickDeviceVoice(window.speechSynthesis.getVoices(), lang);
     if (friendly) utterance.voice = friendly;
 
     const startedAt = Date.now();
@@ -274,7 +273,7 @@ export function AudioNarrator({
     setNotice(null);
     setProgress(0);
     setCurrentTime(0);
-    const cacheKey = `${voice}:${fullText}`;
+    const cacheKey = `${lang}:${voice}:${fullText}`;
     const existingUrl = audioUrlCache.get(cacheKey);
     const myRequest = ++requestIdRef.current;
 
@@ -289,7 +288,7 @@ export function AudioNarrator({
       const response = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: fullText, voice }),
+        body: JSON.stringify({ text: fullText, voice, lang }),
       });
 
       if (myRequest !== requestIdRef.current) return;
@@ -330,6 +329,19 @@ export function AudioNarrator({
     }
   };
 
+  if (!canReadAloud(lang)) {
+    return (
+      <p
+        className={`border rounded-2xl p-4 text-sm leading-relaxed ${
+          bedtimeMode ? 'bg-[#3B2D1E] border-[#664C32] text-[#F3E2C1]' : 'bg-sky-50 border-sky-200 text-slate-700'
+        }`}
+      >
+        <Volume2 className="inline w-4 h-4 mr-1.5 -mt-0.5" aria-hidden="true" />
+        {t('Read-aloud is not available in Luganda yet. Read the page together, or switch to English or Kiswahili to listen.')}
+      </p>
+    );
+  }
+
   return (
     <div
       className={`border rounded-2xl p-4 flex flex-col gap-3 transition-colors ${
@@ -357,19 +369,19 @@ export function AudioNarrator({
               <Play className="w-4 h-4 fill-current" />
             )}
             {status === 'loading'
-              ? 'Warming Up Voice'
+              ? t('Warming Up Voice')
               : status === 'playing'
-                ? 'Pause Story'
+                ? t('Pause Story')
                 : status === 'paused'
-                  ? 'Keep Listening'
-                  : 'Read to Me'}
+                  ? t('Keep Listening')
+                  : t('Read to Me')}
           </button>
 
           {(status === 'playing' || status === 'paused') && (
             <button
               type="button"
               onClick={stopAll}
-              aria-label="Restart narration"
+              aria-label={t('Restart narration')}
               className={`inline-flex items-center justify-center w-11 h-11 rounded-xl border transition-colors cursor-pointer shrink-0 ${
                 bedtimeMode
                   ? 'bg-[#4C3A27] border-[#75583B] text-[#F5E6CC] hover:bg-[#5B452F]'
@@ -381,7 +393,7 @@ export function AudioNarrator({
           )}
 
           {status === 'playing' && (
-            <div className="flex items-end gap-1 h-5 px-1" aria-label="Audio playing">
+            <div className="flex items-end gap-1 h-5 px-1" aria-label={t('Audio playing')}>
               <span className={`w-1 h-5 rounded-full animate-wave-1 ${bedtimeMode ? 'bg-amber-400' : 'bg-sky-500'}`} />
               <span className={`w-1 h-5 rounded-full animate-wave-2 ${bedtimeMode ? 'bg-amber-300' : 'bg-amber-400'}`} />
               <span className={`w-1 h-5 rounded-full animate-wave-3 ${bedtimeMode ? 'bg-amber-500' : 'bg-emerald-500'}`} />
@@ -404,7 +416,7 @@ export function AudioNarrator({
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
-            {slowMode ? 'Speed: Slow' : 'Speed: Normal'}
+            {slowMode ? t('Speed: Slow') : t('Speed: Normal')}
           </button>
           <button
             type="button"
@@ -419,7 +431,7 @@ export function AudioNarrator({
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
-            {autoAdvance ? 'Auto-turn: On' : 'Auto-turn: Off'}
+            {autoAdvance ? t('Auto-turn: On') : t('Auto-turn: Off')}
           </button>
         </div>
       </div>
@@ -440,7 +452,7 @@ export function AudioNarrator({
           value={Math.round(progress * 100)}
           onChange={(e) => handleSeek(Number(e.target.value))}
           disabled={usingSpeechRef.current}
-          aria-label="Story narration progress"
+          aria-label={t('Story narration progress')}
           className={`flex-1 h-2 rounded-full cursor-pointer disabled:cursor-default ${
             bedtimeMode ? 'accent-amber-500' : 'accent-sky-600'
           }`}
@@ -461,11 +473,11 @@ export function AudioNarrator({
       >
         <span className="inline-flex items-center gap-1.5">
           <Volume2 className={`w-3.5 h-3.5 ${bedtimeMode ? 'text-amber-400' : 'text-sky-600'}`} />
-          <span>{sourceLabel}</span>
+          <span>{t(sourceLabel)}</span>
           <span aria-hidden="true">·</span>
-          <span>{bedtimeMode ? 'Quiet bedtime voice ready' : 'Read-along highlight ready'}</span>
+          <span>{bedtimeMode ? t('Quiet bedtime voice ready') : t('Read-along highlight ready')}</span>
         </span>
-        {notice && <span className={bedtimeMode ? 'text-amber-300' : 'text-amber-700'}>{notice}</span>}
+        {notice && <span className={bedtimeMode ? 'text-amber-300' : 'text-amber-700'}>{t(notice)}</span>}
       </div>
     </div>
   );

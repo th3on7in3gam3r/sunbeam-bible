@@ -1,3 +1,4 @@
+import { canReadAloud, getLang, pickDeviceVoice, speechTag } from '../i18n';
 import { NarrationVoice } from '../types/bible';
 
 const audioUrlCache = new Map<string, string>();
@@ -26,6 +27,7 @@ export function speakTextOnce(
 ): SpeechController {
   let cancelled = false;
   let audio: HTMLAudioElement | null = null;
+  const lang = getLang();
 
   const stop = () => {
     cancelled = true;
@@ -50,11 +52,8 @@ export function speakTextOnce(
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.94;
     utterance.pitch = voice === 'Puck' ? 1.08 : 1.04;
-    const voices = window.speechSynthesis.getVoices();
-    const friendly =
-      voices.find((v) => /en/i.test(v.lang) && /Samantha|Google US English|Aria|Jenny|Natural/i.test(v.name)) ||
-      voices.find((v) => /en-US/i.test(v.lang)) ||
-      voices.find((v) => /en/i.test(v.lang));
+    utterance.lang = speechTag(lang);
+    const friendly = pickDeviceVoice(window.speechSynthesis.getVoices(), lang);
     if (friendly) utterance.voice = friendly;
     utterance.onend = () => {
       if (!cancelled) onStateChange?.('idle');
@@ -66,7 +65,12 @@ export function speakTextOnce(
     window.speechSynthesis.speak(utterance);
   };
 
-  const cacheKey = `${voice}:${text}`;
+  if (!canReadAloud(lang)) {
+    onStateChange?.('idle');
+    return { stop };
+  }
+
+  const cacheKey = `${lang}:${voice}:${text}`;
   const cachedUrl = audioUrlCache.get(cacheKey);
   if (cachedUrl) {
     audio = new Audio(cachedUrl);
@@ -83,7 +87,7 @@ export function speakTextOnce(
   void fetch('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice }),
+    body: JSON.stringify({ text, voice, lang }),
   })
     .then(async (res) => {
       if (cancelled) return;

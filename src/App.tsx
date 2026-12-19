@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { BIBLE_STORIES } from './data/stories';
+import { t, useLang } from './i18n';
 import { auth, googleProvider } from './lib/firebase';
 import {
   clearChildStickerSceneCloud,
@@ -95,8 +96,12 @@ function updateActiveChild(
 
 function SunbeamBibleApp() {
   const [view, setView] = useState<AppView>('home');
-  const [activeStory, setActiveStory] = useState<BibleStory | null>(null);
-  const [quizStory, setQuizStory] = useState<BibleStory | null>(null);
+  const [activeStoryPick, setActiveStory] = useState<BibleStory | null>(null);
+  const [quizStoryPick, setQuizStory] = useState<BibleStory | null>(null);
+  // Re-render in the chosen language, and look stories up again so an open story switches too.
+  useLang();
+  const activeStory = activeStoryPick && (BIBLE_STORIES.find((s) => s.id === activeStoryPick.id) ?? activeStoryPick);
+  const quizStory = quizStoryPick && (BIBLE_STORIES.find((s) => s.id === quizStoryPick.id) ?? quizStoryPick);
   const [coloringStoryId, setColoringStoryId] = useState<string | null>(null);
 
   const [family, setFamily] = useState<FamilyState>(() => loadLocalFamilyState());
@@ -882,7 +887,7 @@ function SunbeamBibleApp() {
           }`}
         >
           <p className={`font-medium ${isDarkShell ? 'text-[#E8D5B5]' : 'text-slate-600'}`}>
-            Sunbeam Bible · Safe, ad-free stories for young readers
+            Sunbeam Bible · {t('Safe, ad-free stories for young readers')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-5">
             <button
@@ -890,56 +895,56 @@ function SunbeamBibleApp() {
               onClick={() => navigateTo('home')}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Stories
+              {t('Stories')}
             </button>
             <button
               type="button"
               onClick={() => openListen()}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Audio
+              {t('Audio')}
             </button>
             <button
               type="button"
               onClick={() => setShowPrayerModal(true)}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Prayer
+              {t('Prayer')}
             </button>
             <button
               type="button"
               onClick={() => navigateTo('quizzes')}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Quizzes
+              {t('Quizzes')}
             </button>
             <button
               type="button"
               onClick={() => navigateTo('verses')}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Verses
+              {t('Verses')}
             </button>
             <button
               type="button"
               onClick={() => navigateTo('stickers')}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Stickers
+              {t('Stickers')}
             </button>
             <button
               type="button"
               onClick={() => openColoring()}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Coloring
+              {t('Coloring')}
             </button>
             <button
               type="button"
               onClick={() => navigateTo('parents')}
               className={`${isDarkShell ? 'hover:text-amber-300' : 'hover:text-sky-700'} cursor-pointer`}
             >
-              Parents
+              {t('Parents')}
             </button>
           </div>
         </div>

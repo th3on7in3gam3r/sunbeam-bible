@@ -77,6 +77,9 @@ async function createServer() {
       const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
       const rawVoice = typeof req.body?.voice === 'string' ? req.body.voice : 'Kore';
       const voice = ALLOWED_VOICES.has(rawVoice) ? rawVoice : 'Kore';
+      // English or Kiswahili. Luganda has no studio voice yet; the app doesn't ask for it.
+      const lang = req.body?.lang === 'sw' ? 'sw' : 'en';
+      const speechLanguage = lang === 'sw' ? 'sw-KE' : 'en-US';
 
       if (!rawText) {
         return res.status(400).json({ error: 'Story text is required for narration.' });
@@ -91,7 +94,7 @@ async function createServer() {
         });
       }
 
-      const cacheKey = `${voice}:${rawText}`;
+      const cacheKey = `${lang}:${voice}:${rawText}`;
       const cached = ttsCache.get(cacheKey);
       if (cached) {
         return res.json({ audioBase64: cached, mimeType: 'audio/wav', cached: true });
@@ -112,7 +115,9 @@ async function createServer() {
               {
                 type: 'speech_metadata',
                 style:
-                  'Warm, cheerful, gentle children storybook narrator reading clearly and expressively to a 7-year-old child.',
+                  lang === 'sw'
+                    ? 'Warm, cheerful, gentle children storybook narrator reading clearly and expressively in Kiswahili to a 7-year-old child in East Africa.'
+                    : 'Warm, cheerful, gentle children storybook narrator reading clearly and expressively to a 7-year-old child.',
               },
             ],
           },
@@ -121,7 +126,7 @@ async function createServer() {
         generation_config: {
           speech_config: [
             {
-              language: 'en-US',
+              language: speechLanguage,
               voice,
             },
           ],

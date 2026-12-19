@@ -114,7 +114,11 @@
 .sb-journey-text { display:flex; flex-direction:column; min-width:0; color:#2d4537; }
 .sb-journey-text strong { font-size:25px; line-height:1.05; font-variant-numeric:tabular-nums; color:#173d2b; }
 .sb-journey-text strong small { font-size:15px; color:#5b6b5f; font-weight:700; }
-.sb-journey-text > span { font-size:14px; font-weight:700; color:#4e5f53; white-space:nowrap; }
+.sb-journey-text > span { font-size:14px; font-weight:700; color:#4e5f53; line-height:1.2; overflow-wrap:break-word; }
+/* Luganda and Kiswahili labels are longer: put the icon above the number so the words get the full tile. */
+html:not([lang="en"]) .sb-journey-stat { flex-direction:column; align-items:flex-start; gap:6px; }
+html:not([lang="en"]) .sb-journey-icon { width:34px; height:34px; }
+html:not([lang="en"]) .sb-journey-icon svg { width:19px; height:19px; }
 
 /* Activity cards */
 .sb-activities { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }
@@ -399,3 +403,14 @@
 .sbp-theme-pill { margin:0 6px 10px; font-size:12px; }
 .portal-action,.theme-quick summary { cursor:pointer; border-radius:13px; padding:12px 14px; font-weight:700; font-size:14px; }
 .portal-action { background:var(--accent,#26563f); color:white; }
+
+/* Language switch: English · Luganda · Kiswahili */
+.sb-lang { display:inline-flex; align-items:center; gap:2px; padding:3px; border-radius:999px; background:#f4ecd8; border:1px solid #e6d8b8; flex-shrink:0; }
+.sb-lang button { min-height:34px; padding:4px 12px; border:0; border-radius:999px; background:transparent; color:#4b5a4e; font:inherit; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.sb-lang button:hover { background:#ebe0c6; }
+.sb-lang button.is-on { background:#2e6847; color:#fffdf6; box-shadow:0 2px 0 #1a4129; }
+.sb-lang button:focus-visible { outline:3px solid #a9701f; outline-offset:2px; }
+.sb-lang.is-compact button { padding:4px 9px; font-size:13px; letter-spacing:.3px; }
+.sb-header-dark .sb-lang { background:#33261a; border-color:#59432b; }
+.sb-header-dark .sb-lang button { color:#e8d5b5; }
+.sb-header-dark .sb-lang button.is-on { background:#d99c2c; color:#241b12; box-shadow:none; }

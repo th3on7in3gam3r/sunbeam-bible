@@ -1,3 +1,7 @@
+import { getLang } from '../i18n';
+import { STORIES_LG } from '../i18n/stories.lg';
+import { STORIES_SW } from '../i18n/stories.sw';
+
 interface StoryTalkPrompts {
   storyId: string;
   tableQuestions: string[];
@@ -119,5 +123,9 @@ const FAMILY_TALK_PROMPTS: Record<string, StoryTalkPrompts> = {
 };
 
 export function getFamilyTalkPrompts(storyId: string): StoryTalkPrompts | undefined {
-  return FAMILY_TALK_PROMPTS[storyId];
+  const base = FAMILY_TALK_PROMPTS[storyId];
+  const lang = getLang();
+  const text = lang === 'lg' ? STORIES_LG[storyId] : lang === 'sw' ? STORIES_SW[storyId] : undefined;
+  if (!base || !text) return base;
+  return { storyId, tableQuestions: text.talk.slice(0, 3), tinyAction: text.talk[3] };
 }

@@ -1,4 +1,8 @@
 import { BibleStory } from '../types/bible';
+import { onLanguageContent } from '../i18n';
+import { localizeStory } from '../i18n/storyText';
+import { STORIES_LG } from '../i18n/stories.lg';
+import { STORIES_SW } from '../i18n/stories.sw';
 import storyBabyJesusImage from '../assets/images/story-baby-jesus.webp';
 import storyCreationImage from '../assets/images/story-creation.webp';
 import storyDanielLionsImage from '../assets/images/story-daniel-lions.webp';
@@ -12,7 +16,7 @@ import storyLoavesFishImage from '../assets/images/story-loaves-fish.webp';
 import storyLostSheepImage from '../assets/images/story-lost-sheep.webp';
 import storyNoahsArkImage from '../assets/images/story-noahs-ark.webp';
 
-export const BIBLE_STORIES: BibleStory[] = [
+const EN_STORIES: BibleStory[] = [
   {
     id: 'creation',
     title: 'God Makes a Wonderful World',
@@ -773,7 +777,18 @@ export const BIBLE_STORIES: BibleStory[] = [
   },
 ];
 
-export const TOTAL_POSSIBLE_STARS = BIBLE_STORIES.reduce(
+/**
+ * The stories in the chosen language. This is a live binding: it is swapped when the
+ * family changes language, so every screen that reads it shows the new words.
+ */
+export let BIBLE_STORIES: BibleStory[] = EN_STORIES;
+
+onLanguageContent((lang) => {
+  const texts = lang === 'lg' ? STORIES_LG : lang === 'sw' ? STORIES_SW : null;
+  BIBLE_STORIES = texts ? EN_STORIES.map((s) => localizeStory(s, texts[s.id])) : EN_STORIES;
+});
+
+export const TOTAL_POSSIBLE_STARS = EN_STORIES.reduce(
   (sum, story) => sum + 1 + story.quiz.length,
   0
 );

@@ -46,6 +46,7 @@ import {
 import { StickerArt } from './StickerArt';
 import { StoryArtwork } from './StoryArtwork';
 import { StorySceneArt } from './StorySceneArt';
+import { canReadAloud, t, useLang } from '../i18n';
 
 interface StoryReaderProps {
   story: BibleStory;
@@ -82,6 +83,7 @@ export function StoryReader({
   onOpenPrayer,
   onBackHome,
 }: StoryReaderProps) {
+  const lang = useLang();
   const totalBookPages = story.pages.length + 1; // 4 scenes + 1 finish memory-verse page
   const clampedStart = Math.min(story.pages.length - 1, Math.max(0, initialPage));
 
@@ -129,8 +131,9 @@ export function StoryReader({
   );
 
   const pageGlossaryWords = useMemo(
-    () => (isFinishPage ? [] : extractPageGlossaryWords(currentStoryPage.text)),
-    [currentStoryPage.text, isFinishPage]
+    // The tricky-word helper explains English words, so it only shows in English.
+    () => (isFinishPage || lang !== 'en' ? [] : extractPageGlossaryWords(currentStoryPage.text)),
+    [currentStoryPage.text, isFinishPage, lang]
   );
 
   const stopGlossarySpeech = () => {
@@ -144,6 +147,11 @@ export function StoryReader({
     setSelectedGlossary(null);
     return () => stopGlossarySpeech();
   }, [story.id, pageIndex]);
+
+  // Picture hotspots are English-only for now, so leave them when the language changes.
+  useEffect(() => {
+    if (lang !== 'en') setExploreMode(false);
+  }, [lang]);
 
   const handleOpenGlossary = (entry: GlossaryEntry) => {
     stopGlossarySpeech();
@@ -248,7 +256,7 @@ export function StoryReader({
       const cornerBadge = document.createElement('div');
       cornerBadge.className =
         'absolute bottom-2 left-3 text-[11px] font-semibold text-white bg-slate-900/55 backdrop-blur-xs px-2.5 py-0.5 rounded-full pointer-events-none';
-      cornerBadge.textContent = `Scene ${idx + 1} of ${story.pages.length}`;
+      cornerBadge.textContent = t('Scene {n} of {total}', { n: idx + 1, total: story.pages.length });
       artWrap.appendChild(cornerBadge);
       inner.appendChild(artWrap);
 
@@ -273,10 +281,10 @@ export function StoryReader({
       pg.text.split(/\s+/).filter(Boolean).forEach((word, wIdx) => {
         const span = document.createElement('span');
         span.setAttribute('data-word-idx', String(wIdx));
-        const gloss = lookupGlossaryWord(word);
+        const gloss = lang === 'en' ? lookupGlossaryWord(word) : null;
         if (gloss) {
           span.setAttribute('data-glossary-word', gloss.word);
-          span.setAttribute('title', `Tap to learn "${gloss.displayWord}"`);
+          span.setAttribute('title', t('Tap to learn "{word}"', { word: gloss.displayWord }));
           span.className = isBedtime
             ? 'inline transition-colors duration-150 rounded px-0.5 cursor-pointer underline decoration-dotted underline-offset-4 decoration-amber-600/80 hover:bg-amber-200/60'
             : 'inline transition-colors duration-150 rounded px-0.5 cursor-pointer underline decoration-dotted underline-offset-4 decoration-sky-500/80 hover:bg-sky-100';
@@ -308,7 +316,7 @@ export function StoryReader({
       const curlHint = document.createElement('div');
       curlHint.className = 'flex items-center justify-between text-[11px] font-medium pt-1';
       curlHint.style.color = isBedtime ? '#7D6040' : '#94A3B8';
-      curlHint.innerHTML = `<span>${story.shortTitle}</span><span>Drag corner to flip &rarr;</span>`;
+      curlHint.innerHTML = `<span>${story.shortTitle}</span><span>${t('Drag corner to flip')} &rarr;</span>`;
       content.appendChild(curlHint);
 
       inner.appendChild(content);
@@ -333,18 +341,18 @@ export function StoryReader({
         </div>
         <div class="space-y-1.5">
           <p class="text-xs font-semibold" style="color: ${isBedtime ? '#5E4325' : '#047857'}">
-            ${alreadyCompleted ? 'Story Complete!' : 'You earned a Reading Star!'}
+            ${alreadyCompleted ? t('Story Complete!') : t('You earned a Reading Star!')}
           </p>
           <h2 class="font-display text-2xl sm:text-3xl font-bold" style="color: ${doneTitleColor}">
-            ${isBedtime ? 'Sweet dreams, Explorer!' : 'Great job, Explorer!'}
+            ${isBedtime ? t('Sweet dreams, Explorer!') : t('Great job, Explorer!')}
           </h2>
         </div>
         <div class="w-full max-w-sm rounded-2xl border p-5 text-left space-y-1.5" style="background:${doneCardBg};border-color:${doneCardBorder}">
-          <p class="text-xs font-semibold" style="color:${doneRefColor}">Memory Verse · ${story.memoryReference}</p>
+          <p class="text-xs font-semibold" style="color:${doneRefColor}">${t('Memory Verse')} · ${story.memoryReference}</p>
           <p class="font-display text-lg font-bold leading-snug" style="color:${doneTitleColor}">&ldquo;${story.memoryVerse}&rdquo;</p>
         </div>
         <div class="w-full max-w-sm rounded-2xl border p-4 text-left text-sm leading-relaxed" style="background:${doneLessonBg};border-color:${doneLessonBorder};color:${doneTitleColor}">
-          <span class="font-semibold">What we learned: </span>${story.bigIdea}
+          <span class="font-semibold">${t('What we learned:')} </span>${story.bigIdea}
         </div>
       </div>
     `;
@@ -357,7 +365,7 @@ export function StoryReader({
       endEl.className = 'sb-book-page is-endpaper overflow-hidden select-none';
       endEl.dataset.side = 'right';
       endEl.setAttribute('aria-hidden', 'true');
-      endEl.innerHTML = `<div class="h-full flex items-center justify-center"><span class="sb-book-endmark">The End</span></div>`;
+      endEl.innerHTML = `<div class="h-full flex items-center justify-center"><span class="sb-book-endmark">${t('The End')}</span></div>`;
       pageNodes.push(endEl);
     }
 
@@ -431,7 +439,7 @@ export function StoryReader({
       }
       flipRef.current = null;
     };
-  }, [story.id, readerPrefs.textSize, readerPrefs.calmMode, readerPrefs.bedtimeMode]);
+  }, [story.id, readerPrefs.textSize, readerPrefs.calmMode, readerPrefs.bedtimeMode, lang]);
 
   // Synchronize read-along word highlighting directly inside PageFlip DOM nodes without re-mounting
   useEffect(() => {
@@ -542,14 +550,14 @@ export function StoryReader({
             }`}
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Stories
+            {t('Back to Stories')}
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Text size switcher */}
             <div
               role="group"
-              aria-label="Story text size"
+              aria-label={t('Story text size')}
               className={`inline-flex items-center p-1 border rounded-xl ${
                 isBedtime
                   ? 'bg-[#33261A] border-[#59432B]'
@@ -563,7 +571,7 @@ export function StoryReader({
                     key={sz}
                     type="button"
                     onClick={() => onUpdateReaderPrefs({ textSize: sz })}
-                    aria-label={`${sz} text size`}
+                    aria-label={t(sz === 'normal' ? 'Normal text size' : sz === 'large' ? 'Large text size' : 'Extra large text size')}
                     className={`px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer min-w-[34px] ${
                       i === 0 ? 'text-xs' : i === 1 ? 'text-sm' : 'text-base'
                     } ${
@@ -594,7 +602,7 @@ export function StoryReader({
               }`}
             >
               <Moon className={`w-3.5 h-3.5 ${isBedtime ? 'fill-current' : ''}`} />
-              {isBedtime ? (isAutoBedtimeActive ? 'Bedtime (Auto)' : 'Bedtime: On') : 'Bedtime Mode'}
+              {isBedtime ? (isAutoBedtimeActive ? t('Bedtime (Auto)') : t('Bedtime: On')) : t('Bedtime Mode')}
             </button>
 
             {/* Calmer reading mode toggle */}
@@ -612,11 +620,12 @@ export function StoryReader({
               }`}
             >
               <Feather className="w-3.5 h-3.5" />
-              {readerPrefs.calmMode ? 'Calm Mode: On' : 'Calm Mode'}
+              {readerPrefs.calmMode ? t('Calm Mode: On') : t('Calm Mode')}
             </button>
 
             {/* Interactive Picture Hotspot Explorer toggle */}
-            {!isFinishPage && (
+            {/* Picture hotspots are English-only for now. */}
+            {!isFinishPage && lang === 'en' && (
               <button
                 type="button"
                 onClick={() => {
@@ -634,7 +643,7 @@ export function StoryReader({
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                {exploreMode ? 'Back to Book' : 'Explore Picture'}
+                {exploreMode ? t('Back to Book') : t('Explore Picture')}
               </button>
             )}
 
@@ -648,10 +657,10 @@ export function StoryReader({
               disabled={isBedtime}
               aria-label={
                 isBedtime
-                  ? 'Sound effects muted in Bedtime Mode'
+                  ? t('Sound effects muted in Bedtime Mode')
                   : readerPrefs.soundEnabled
-                    ? 'Mute page turn sound'
-                    : 'Enable page turn sound'
+                    ? t('Mute page turn sound')
+                    : t('Enable page turn sound')
               }
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap min-h-[38px] ${
                 isBedtime
@@ -664,10 +673,10 @@ export function StoryReader({
               ) : (
                 <VolumeX className={`w-3.5 h-3.5 ${isBedtime ? 'text-amber-400' : 'text-slate-400'}`} />
               )}
-              {isBedtime ? 'Quiet (Bedtime)' : readerPrefs.soundEnabled ? 'Sound On' : 'Muted'}
+              {isBedtime ? t('Quiet (Bedtime)') : readerPrefs.soundEnabled ? t('Sound On') : t('Muted')}
             </button>
 
-            {onOpenListen && (
+            {onOpenListen && canReadAloud(lang) && (
               <button
                 type="button"
                 onClick={() => onOpenListen(story)}
@@ -678,7 +687,7 @@ export function StoryReader({
                 }`}
               >
                 <Headphones className="w-3.5 h-3.5 text-amber-300" />
-                Listen
+                {t('Listen')}
               </button>
             )}
           </div>
@@ -707,8 +716,8 @@ export function StoryReader({
               isBedtime ? 'text-[#D6BE99]' : 'text-slate-500'
             }`}
           >
-            {story.reference} · {isFinishPage ? 'Story Complete' : `Scene ${pageIndex + 1} of ${story.pages.length}`}
-            {isBedtime ? ' · Warm Amber Bedtime Mode' : ''}
+            {story.reference} · {isFinishPage ? t('Story Complete') : t('Scene {n} of {total}', { n: pageIndex + 1, total: story.pages.length })}
+            {isBedtime ? ` · ${t('Warm Amber Bedtime Mode')}` : ''}
           </span>
         </div>
 
@@ -767,7 +776,7 @@ export function StoryReader({
                   type="button"
                   onClick={handleOpenCover}
                   disabled={coverState === 'opening'}
-                  aria-label={`Open the book: ${story.title}`}
+                  aria-label={t('Open the book: {title}', { title: story.title })}
                   data-story={story.id}
                   className="sb-book-cover-face"
                 >
@@ -780,7 +789,7 @@ export function StoryReader({
                     <span className="sb-book-cover-ref">{story.reference}</span>
                     <span className="sb-book-cover-title">{story.title}</span>
                     <span className="sb-book-cover-cta">
-                      <BookOpen aria-hidden="true" size={18} /> Open book
+                      <BookOpen aria-hidden="true" size={18} /> {t('Open book')}
                       <ArrowRight aria-hidden="true" size={16} />
                     </span>
                   </span>
@@ -910,8 +919,10 @@ export function StoryReader({
         {isDraggingHintVisible && !exploreMode && (
           <p className={`text-center text-xs font-medium ${isBedtime ? 'text-[#C8B292]' : 'text-slate-500'}`}>
             {isBedtime
-              ? 'Bedtime Story Mode is on: gentle amber tones and quiet pages for peaceful evening reading.'
-              : 'Tip: Drag a page corner to flip, tap dotted words for help, or tap Explore Picture for surprises!'}
+              ? t('Bedtime Story Mode is on: gentle amber tones and quiet pages for peaceful evening reading.')
+              : lang === 'en'
+                ? 'Tip: Drag a page corner to flip, tap dotted words for help, or tap Explore Picture for surprises!'
+                : t('Tip: Drag a page corner to flip, or use the big buttons below.')}
           </p>
         )}
 
@@ -955,7 +966,7 @@ export function StoryReader({
                   ) : (
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
                   )}
-                  <span>You unlocked the {story.shortTitle} sticker! Ready for what’s next?</span>
+                  <span>{t('You unlocked the {story} sticker! Ready for what’s next?', { story: story.shortTitle })}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {onOpenColoring && (
@@ -969,7 +980,7 @@ export function StoryReader({
                       }`}
                     >
                       <Palette className="w-4 h-4" />
-                      Coloring Page
+                      {t('Coloring Page')}
                     </button>
                   )}
                   {onOpenStickers && (
@@ -982,7 +993,7 @@ export function StoryReader({
                           : 'bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100'
                       }`}
                     >
-                      Place Sticker
+                      {t('Place Sticker')}
                     </button>
                   )}
                   {onOpenPrayer && (
@@ -992,7 +1003,7 @@ export function StoryReader({
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#171C2E] text-amber-200 text-sm font-semibold hover:bg-[#232B45] transition-colors cursor-pointer min-h-[44px]"
                     >
                       <Moon className="w-4 h-4 text-amber-300" />
-                      Bedtime Prayer
+                      {t('Bedtime Prayer')}
                     </button>
                   )}
                   <button
@@ -1001,7 +1012,7 @@ export function StoryReader({
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold hover:bg-amber-400 active:scale-95 transition-all cursor-pointer min-h-[44px]"
                   >
                     <Star className="w-4 h-4 fill-current" />
-                    Play Story Quiz
+                    {t('Play Story Quiz')}
                   </button>
                 </div>
               </div>
@@ -1023,7 +1034,7 @@ export function StoryReader({
                       }`}
                     >
                       <MessageCircleHeart className="w-4 h-4" />
-                      Family Talk Time
+                      {t('Family Talk Time')}
                     </p>
                     <ul className="space-y-1.5 text-sm leading-relaxed list-disc pl-5">
                       {talk.tableQuestions.map((q) => (
@@ -1037,7 +1048,7 @@ export function StoryReader({
                           : 'border-amber-200/80 text-amber-900'
                       }`}
                     >
-                      Try this together: {talk.tinyAction}
+                      {t('Try this together:')} {talk.tinyAction}
                     </p>
                   </div>
                 );
@@ -1058,16 +1069,16 @@ export function StoryReader({
               }`}
             >
               <ArrowLeft className="w-4 h-4" />
-              Turn Back
+              {t('Turn Back')}
             </button>
 
-            <div className="flex items-center gap-2" aria-label="Jump to scene">
+            <div className="flex items-center gap-2" aria-label={t('Jump to scene')}>
               {Array.from({ length: totalBookPages }).map((_, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleJumpTo(idx)}
-                  aria-label={idx < story.pages.length ? `Go to scene ${idx + 1}` : 'Go to finish page'}
+                  aria-label={idx < story.pages.length ? t('Go to scene {n}', { n: idx + 1 }) : t('Go to finish page')}
                   className={`h-2.5 rounded-full transition-all cursor-pointer ${
                     idx === pageIndex
                       ? isBedtime
@@ -1092,7 +1103,7 @@ export function StoryReader({
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold hover:bg-amber-400 transition-colors cursor-pointer min-h-[44px]"
               >
                 <Star className="w-4 h-4 fill-current" />
-                Start Quiz
+                {t('Start Quiz')}
               </button>
             ) : (
               <button
@@ -1104,7 +1115,7 @@ export function StoryReader({
                     : 'bg-sky-600 text-white hover:bg-sky-700'
                 }`}
               >
-                {pageIndex === story.pages.length - 1 ? 'Finish Book' : 'Turn Page'}
+                {pageIndex === story.pages.length - 1 ? t('Finish Book') : t('Turn Page')}
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
@@ -1113,8 +1124,8 @@ export function StoryReader({
 
         {/* Hidden accessibility summary of current page words count for screen readers */}
         <p className="sr-only" aria-live="polite">
-          {currentStoryPage.heading}. {pageWords.length} words on this page. Text size: {readerPrefs.textSize}.
-          {isBedtime ? ' Bedtime Story Mode is enabled.' : ''}
+          {currentStoryPage.heading}. {t('{n} words on this page.', { n: pageWords.length })}
+          {isBedtime ? ` ${t('Bedtime Story Mode is enabled.')}` : ''}
         </p>
       </div>
     </div>

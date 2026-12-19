@@ -15,6 +15,7 @@ import shelfArt from '../assets/home/shelf.webp';
 import sunArt from '../assets/home/sun.webp';
 import heroArt from '../assets/home/hero-banner.webp';
 import heroArtSmall from '../assets/home/hero-banner-sm.webp';
+import { canReadAloud, localRef, t, useLang } from '../i18n';
 
 interface HomeLibraryProps {
   family: FamilyState;
@@ -45,6 +46,7 @@ export function HomeLibrary({
   family, onOpenStory, onOpenQuiz, onOpenVerses, onOpenStickers,
   onOpenColoring, onOpenListen, onOpenPrayer, onSwitchChild, remainingMinutes,
 }: HomeLibraryProps) {
+  const lang = useLang();
   const [filter, setFilter] = useState<FilterOption>('All');
   const weeklyVerse = getWeeklyVerseInfo();
   const weeklySolved = family.completedVerseIds.includes(weeklyVerse.verse.id);
@@ -57,53 +59,53 @@ export function HomeLibrary({
   const visibleStories = filter === 'All' ? BIBLE_STORIES : BIBLE_STORIES.filter((s) => s.testament === filter);
 
   const stats = [
-    { label: 'stories', value: completedCount, of: BIBLE_STORIES.length, Icon: BookOpen, tone: 'sage' },
-    { label: 'stars', value: family.totalStars, of: TOTAL_POSSIBLE_STARS, Icon: Star, tone: 'gold' },
-    { label: family.streakDays === 1 ? 'day streak' : 'days streak', value: family.streakDays, Icon: Flame, tone: 'peach' },
-    { label: 'min left', value: timeLeft, Icon: Clock, tone: 'blue' },
+    { label: t('stories'), value: completedCount, of: BIBLE_STORIES.length, Icon: BookOpen, tone: 'sage' },
+    { label: t('stars'), value: family.totalStars, of: TOTAL_POSSIBLE_STARS, Icon: Star, tone: 'gold' },
+    { label: family.streakDays === 1 ? t('day streak') : t('days streak'), value: family.streakDays, Icon: Flame, tone: 'peach' },
+    { label: t('min left'), value: timeLeft, Icon: Clock, tone: 'blue' },
   ];
   const activities = [
-    { title: 'Memory verses', detail: weeklySolved ? 'Play again' : weeklyVerse.verse.reference, art: versesArt, tone: 'lavender', action: onOpenVerses },
-    { title: 'Sticker album', detail: `${unlockedStickerCount} of ${STICKER_CATALOG.length} collected`, art: stickersArt, tone: 'gold', action: onOpenStickers },
-    { title: 'Coloring studio', detail: `${BIBLE_STORIES.length} pictures to color`, art: coloringArt, tone: 'sage', action: () => onOpenColoring(featuredStory.id) },
-    ...(onOpenPrayer ? [{ title: 'Bedtime prayer', detail: 'End the day with God', art: prayerArt, tone: 'night', action: onOpenPrayer }] : []),
+    { title: t('Memory verses'), detail: weeklySolved ? t('Play again') : localRef(weeklyVerse.verse.reference), art: versesArt, tone: 'lavender', action: onOpenVerses },
+    { title: t('Sticker album'), detail: t('{n} of {total} collected', { n: unlockedStickerCount, total: STICKER_CATALOG.length }), art: stickersArt, tone: 'gold', action: onOpenStickers },
+    { title: t('Coloring studio'), detail: t('{n} pictures to color', { n: BIBLE_STORIES.length }), art: coloringArt, tone: 'sage', action: () => onOpenColoring(featuredStory.id) },
+    ...(onOpenPrayer ? [{ title: t('Bedtime prayer'), detail: t('End the day with God'), art: prayerArt, tone: 'night', action: onOpenPrayer }] : []),
   ];
 
   return (
     <div className="sb-home">
       {/* Greeting, open storybook and reading journey */}
-      <section className="sb-hero" aria-label="Your next Bible adventure">
+      <section className="sb-hero" aria-label={t('Your next Bible adventure')}>
         <div
           className="sb-hero-panel"
           style={{ '--sb-hero-art': `url(${heroArt})`, '--sb-hero-art-sm': `url(${heroArtSmall})` } as CSSProperties}
         >
           <div className="sb-hero-copy">
             <h1>
-              Hello, {family.controls.childName}!
+              {t('Hello, {name}!', { name: family.controls.childName })}
               <img src={sunArt} alt="" aria-hidden="true" className="sb-hello-sun" />
             </h1>
-            <p className="sb-hero-sub">Your next Bible adventure</p>
+            <p className="sb-hero-sub">{t('Your next Bible adventure')}</p>
             <p className="sb-up-next">
-              <span>Up next</span> {featuredStory.title}
+              <span>{t('Up next')}</span> {featuredStory.title}
             </p>
             <div className="sb-hero-actions">
               <button className="sb-btn sb-btn-primary" type="button" onClick={() => onOpenStory(featuredStory)}>
                 <BookOpen aria-hidden="true" />
-                {hasStarted ? 'Keep reading' : 'Start reading'}
+                {hasStarted ? t('Keep reading') : t('Start reading')}
                 <ArrowRight aria-hidden="true" />
               </button>
-              {onOpenListen && (
+              {onOpenListen && canReadAloud(lang) && (
                 <button className="sb-btn sb-btn-light" type="button" onClick={() => onOpenListen(featuredStory)}>
-                  <Headphones aria-hidden="true" /> Listen along
+                  <Headphones aria-hidden="true" /> {t('Listen along')}
                 </button>
               )}
             </div>
             <button type="button" className="sb-quiz-link" onClick={() => onOpenQuiz(featuredStory)}>
-              <Sparkles aria-hidden="true" /> Try a Bible quiz <ArrowRight aria-hidden="true" />
+              <Sparkles aria-hidden="true" /> {t('Try a Bible quiz')} <ArrowRight aria-hidden="true" />
             </button>
             {family.children.length > 1 && (
-              <div className="sb-profile-switch" aria-label="Switch reader profile">
-                <span>Reading as</span>
+              <div className="sb-profile-switch" aria-label={t('Switch reader profile')}>
+                <span>{t('Reading as')}</span>
                 {family.children.map((child) => (
                   <button
                     key={child.id}
@@ -125,14 +127,14 @@ export function HomeLibrary({
             type="button"
             className="sb-hero-book"
             onClick={() => onOpenStory(featuredStory)}
-            aria-label={`Open the storybook: ${featuredStory.title}`}
+            aria-label={t('Open the storybook: {title}', { title: featuredStory.title })}
           />
         </div>
 
         <aside className="sb-journey" aria-labelledby="sb-journey-title">
           <div className="sb-journey-head">
             <img src={journeyArt} alt="" aria-hidden="true" />
-            <h2 id="sb-journey-title">Your reading journey</h2>
+            <h2 id="sb-journey-title">{t('Your reading journey')}</h2>
           </div>
           <div className="sb-journey-grid">
             {stats.map(({ label, value, of, Icon, tone }) => (
@@ -152,7 +154,7 @@ export function HomeLibrary({
       </section>
 
       {/* Illustrated activity cards */}
-      <section className="sb-activities" aria-label="Explore and play">
+      <section className="sb-activities" aria-label={t('Explore and play')}>
         {activities.map(({ title, detail, art, tone, action }) => (
           <button type="button" key={title} className={`sb-activity sb-card-${tone}`} onClick={action}>
             <img src={art} alt="" aria-hidden="true" className="sb-activity-art" />
@@ -171,9 +173,9 @@ export function HomeLibrary({
       <section className="sb-library" aria-labelledby="sb-library-title">
         <div className="sb-library-header">
           <h2 id="sb-library-title">
-            <img src={shelfArt} alt="" aria-hidden="true" /> My Bible bookshelf
+            <img src={shelfArt} alt="" aria-hidden="true" /> {t('My Bible bookshelf')}
           </h2>
-          <div role="group" aria-label="Filter stories by Testament" className="sb-filters">
+          <div role="group" aria-label={t('Filter stories by Testament')} className="sb-filters">
             {(['All', 'Old Testament', 'New Testament'] as FilterOption[]).map((tab) => (
               <button
                 type="button"
@@ -182,7 +184,7 @@ export function HomeLibrary({
                 className={filter === tab ? 'is-active' : ''}
                 onClick={() => setFilter(tab)}
               >
-                {tab === 'All' ? 'All stories' : tab}
+                {tab === 'All' ? t('All stories') : t(tab)}
               </button>
             ))}
           </div>
@@ -195,26 +197,26 @@ export function HomeLibrary({
             const best = prog?.bestQuizScore ?? 0;
             return (
               <article className="sb-shelf-book" key={story.id} style={{ '--sb-spine': SPINE[story.themeColor] } as CSSProperties}>
-                <button type="button" className="sb-shelf-cover" aria-label={`Read ${story.title}`} onClick={() => onOpenStory(story)}>
+                <button type="button" className="sb-shelf-cover" aria-label={t('Read {title}', { title: story.title })} onClick={() => onOpenStory(story)}>
                   <span className="sb-shelf-spine" aria-hidden="true" />
                   <StoryArtwork key={story.id} story={story} className="sb-shelf-art" />
                   {isCompleted && (
-                    <span className="sb-completed"><CheckCircle2 aria-hidden="true" /> Read</span>
+                    <span className="sb-completed"><CheckCircle2 aria-hidden="true" /> {t('Read')}</span>
                   )}
                 </button>
                 <div className="sb-shelf-label">
                   <h3>{story.title}</h3>
                   <p className="sb-shelf-meta">
-                    <span><Clock aria-hidden="true" /> {story.readMinutes} min</span>
-                    <span className="sb-quiz-score" aria-label={`Best quiz score ${best} of ${story.quiz.length}`}>
+                    <span><Clock aria-hidden="true" /> {t('{n} min', { n: story.readMinutes })}</span>
+                    <span className="sb-quiz-score" aria-label={t('Best quiz score {n} of {total}', { n: best, total: story.quiz.length })}>
                       <Star aria-hidden="true" /> {best}/{story.quiz.length}
                     </span>
                   </p>
                   <div className="sb-shelf-actions">
                     <button type="button" className="sb-btn sb-btn-primary" onClick={() => onOpenStory(story)}>
-                      {isCompleted ? 'Read again' : 'Read'} <ArrowRight aria-hidden="true" />
+                      {isCompleted ? t('Read again') : t('Read')} <ArrowRight aria-hidden="true" />
                     </button>
-                    <button type="button" className="sb-btn sb-btn-quiz" onClick={() => onOpenQuiz(story)}>Quiz</button>
+                    <button type="button" className="sb-btn sb-btn-quiz" onClick={() => onOpenQuiz(story)}>{t('Quiz')}</button>
                   </div>
                 </div>
               </article>
