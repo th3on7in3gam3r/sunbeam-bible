@@ -214,6 +214,15 @@ export function StoryReader({
           : 'text-[15.5px] sm:text-[16.5px] leading-[1.7]';
     const calmLeading = readerPrefs.calmMode ? 'tracking-[0.012em]' : '';
 
+    // Paper colors live in CSS variables on the outer frame: the flip library rewrites each
+    // page's inline style while it animates, so colors set on the page itself would vanish.
+    outer.style.setProperty('--sb-paper', paperBg);
+    outer.style.setProperty('--sb-paper-border', borderCol);
+    outer.style.setProperty(
+      '--sb-paper-finish',
+      isBedtime ? '#F3E2C1' : readerPrefs.calmMode ? '#F2EFE6' : '#FFFBEB'
+    );
+
     const pageNodes: HTMLElement[] = [];
 
     // Pages 0..3: Story scenes with cloned artwork + word spans for read-along highlighting
@@ -222,9 +231,6 @@ export function StoryReader({
       pageEl.className = 'sb-book-page overflow-hidden select-none';
       // Even pages sit on the left of a two-page spread, odd pages on the right.
       pageEl.dataset.side = idx % 2 === 0 ? 'left' : 'right';
-      pageEl.style.backgroundColor = paperBg;
-      pageEl.style.border = `1px solid ${borderCol}`;
-      pageEl.style.boxShadow = 'inset 0 0 28px rgba(15, 23, 42, 0.04)';
 
       const inner = document.createElement('div');
       inner.className = 'flex flex-col h-full min-h-0';
@@ -311,14 +317,8 @@ export function StoryReader({
 
     // Final Page: Memory Verse & Completion Celebration
     const doneEl = document.createElement('div');
-    doneEl.className = 'sb-book-page overflow-hidden select-none';
+    doneEl.className = 'sb-book-page is-finish overflow-hidden select-none';
     doneEl.dataset.side = story.pages.length % 2 === 0 ? 'left' : 'right';
-    doneEl.style.backgroundColor = isBedtime
-      ? '#F3E2C1'
-      : readerPrefs.calmMode
-        ? '#F2EFE6'
-        : '#FFFBEB';
-    doneEl.style.border = `1px solid ${borderCol}`;
     const doneTitleColor = isBedtime ? '#3B2A18' : '#0F172A';
     const doneCardBg = isBedtime ? '#FAF0DA' : '#FFFFFF';
     const doneCardBorder = isBedtime ? '#D4BC94' : '#BAE6FD';
@@ -349,6 +349,17 @@ export function StoryReader({
     `;
     pageNodes.push(doneEl);
 
+    // A two-page spread needs an even page count. With an odd count the library turns
+    // the last page into a stiff board, so add a plain endpaper to keep every turn a soft curl.
+    if (pageNodes.length % 2 === 1) {
+      const endEl = document.createElement('div');
+      endEl.className = 'sb-book-page is-endpaper overflow-hidden select-none';
+      endEl.dataset.side = 'right';
+      endEl.setAttribute('aria-hidden', 'true');
+      endEl.innerHTML = `<div class="h-full flex items-center justify-center"><span class="sb-book-endmark">The End</span></div>`;
+      pageNodes.push(endEl);
+    }
+
     const startIdx = Math.min(pageNodes.length - 1, Math.max(0, pageIndex));
 
     const pf = new PageFlip(bookMount, {
@@ -375,7 +386,8 @@ export function StoryReader({
     });
 
     pf.on('flip', (e) => {
-      const nextIdx = Number(e.data);
+      // The endpaper after the finish page counts as the finish page.
+      const nextIdx = Math.min(Number(e.data), story.pages.length);
       setIsDraggingHintVisible(false);
       setActiveWordIdx(null);
       if (soundEnabledRef.current) {
