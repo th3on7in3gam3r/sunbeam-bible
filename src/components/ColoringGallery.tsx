@@ -1,3 +1,5 @@
+import '../studio.css';
+import paletteArt from '../assets/home/coloring.webp';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
@@ -9,7 +11,6 @@ import {
   FileImage,
   Lock,
   PaintBucket,
-  Palette,
   Pencil,
   Printer,
   Sparkles,
@@ -325,14 +326,14 @@ export function ColoringGallery({
 
   // Thumbnail fill previews & achievement stats across all 8 stories
   const gallerySummary = useMemo(() => {
-    const map: Record<string, { fills: Record<string, string>; stampCount: number }> = {};
+    const map: Record<string, { fills: Record<string, string>; strokeCount: number; stampCount: number }> = {};
     let coloredStoriesCount = 0;
     let totalFills = Object.keys(fills).length;
     let totalStrokes = strokes.length;
 
     for (const st of BIBLE_STORIES) {
       const saved = st.id === selectedId ? { fills, strokes, stamps } : loadSavedArtwork(family.activeChildId, st.id);
-      map[st.id] = { fills: saved.fills, stampCount: saved.stamps.length };
+      map[st.id] = { fills: saved.fills, strokeCount: saved.strokes.length, stampCount: saved.stamps.length };
       const hasWork =
         Object.keys(saved.fills).length > 0 || saved.strokes.length > 0;
       if (hasWork) coloredStoriesCount += 1;
@@ -417,7 +418,7 @@ export function ColoringGallery({
     setSelectedId(storyId);
     setDownloadStatus(null);
     if (effectiveSound) playCrayonPickSound(2);
-    previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    previewRef.current?.closest('.paint-layout')?.scrollIntoView({ block: 'start' });
   };
 
   const handleSwitchTool = (nextTool: ColoringTool) => {
@@ -770,33 +771,16 @@ export function ColoringGallery({
   const hasArt = Object.keys(fills).length > 0 || strokes.length > 0 || stamps.length > 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-      {/* Header Banner (hidden on print) */}
-      <div className="no-print space-y-5">
-        <button
-          type="button"
-          onClick={onBackHome}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-sky-700 transition-colors cursor-pointer min-h-[40px]"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Stories
-        </button>
-
-        <div className="rounded-3xl bg-gradient-to-br from-amber-50 via-white to-sky-50 border border-amber-200 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800">
-              <Palette className="w-4 h-4" />
-              Interactive Bible Coloring Studio
-            </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 text-balance">
-              Color, draw, and stamp your masterpiece
-            </h1>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-              Use the Paint Bucket, Crayon Brush, and earned Stamp Badges to decorate every Bible story for {family.controls.childName}. Everything saves automatically and prints cleanly!
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+    <div className="creative">
+      <header className="craft-heading no-print">
+        <img src={paletteArt} alt="" />
+        <div>
+          <h1>Coloring studio</h1>
+          <button onClick={onBackHome} className="inline-flex items-center gap-2 text-sm font-bold">
+            <ArrowLeft size={16} /> Back to stories
+          </button>
+        </div>
+        <div className="craft-actions">
             <button
               type="button"
               onClick={handlePrint}
@@ -822,7 +806,7 @@ export function ColoringGallery({
               SVG
             </button>
           </div>
-        </div>
+      </header>
 
         {/* New Stamp Earned Celebration Banner */}
         {celebrationBanner && (
@@ -844,13 +828,14 @@ export function ColoringGallery({
           </div>
         )}
 
-        {/* Kid-Friendly Coloring Toolbox */}
-        <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Tool Switcher */}
-            <div className="flex flex-wrap items-center gap-2">
+      <div className="craft-layout paint-layout">
+        <aside className="no-print craft-paper paint-tools">
+          <h2>My tools</h2>
+          <div className="tool-controls">
+            <div className="paint-modes">
               <button
                 type="button"
+                aria-pressed={tool === 'fill'}
                 onClick={() => handleSwitchTool('fill')}
                 className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-bold transition-all cursor-pointer min-h-[42px] ${
                   tool === 'fill'
@@ -863,6 +848,7 @@ export function ColoringGallery({
               </button>
               <button
                 type="button"
+                aria-pressed={tool === 'crayon'}
                 onClick={() => handleSwitchTool('crayon')}
                 className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-bold transition-all cursor-pointer min-h-[42px] ${
                   tool === 'crayon'
@@ -875,6 +861,7 @@ export function ColoringGallery({
               </button>
               <button
                 type="button"
+                aria-pressed={tool === 'stamp'}
                 onClick={() => handleSwitchTool('stamp')}
                 className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-bold transition-all cursor-pointer min-h-[42px] ${
                   tool === 'stamp'
@@ -883,10 +870,11 @@ export function ColoringGallery({
                 }`}
               >
                 <Stamp className="w-4 h-4" />
-                Stamp Badge ({unlockedColoringStamps.size}/{COLORING_STAMP_BADGES.length})
+                Stamps
               </button>
               <button
                 type="button"
+                aria-pressed={tool === 'eraser'}
                 onClick={() => handleSwitchTool('eraser')}
                 className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-bold transition-all cursor-pointer min-h-[42px] ${
                   tool === 'eraser'
@@ -899,7 +887,7 @@ export function ColoringGallery({
               </button>
 
               {(tool === 'crayon' || tool === 'eraser') && (
-                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl ml-1">
+                <div className="brush-sizes flex justify-around gap-1 p-1 bg-stone-100 rounded-xl">
                   {BRUSH_SIZES.map((b) => (
                     <button
                       key={b.id}
@@ -921,8 +909,7 @@ export function ColoringGallery({
               )}
             </div>
 
-            {/* Undo / Clear / Options */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="paint-options">
               <button
                 type="button"
                 onClick={handleUndo}
@@ -986,6 +973,7 @@ export function ColoringGallery({
                       key={swatch.hex}
                       type="button"
                       title={swatch.label}
+                      aria-pressed={selected}
                       aria-label={`Choose ${swatch.label}`}
                       onClick={() => handlePickColor(swatch.hex, idx)}
                       className={`w-9 h-9 rounded-full border-2 transition-transform cursor-pointer ${
@@ -1005,9 +993,9 @@ export function ColoringGallery({
                 {downloadStatus ? (
                   <span className="font-semibold text-emerald-700">{downloadStatus}</span>
                 ) : tool === 'fill' ? (
-                  'Tap any shape to fill it with a joyful chime!'
+                  'Tap a shape to fill it.'
                 ) : tool === 'crayon' ? (
-                  'Drag to draw with real crayon scratching sounds!'
+                  'Drag your crayon across the page.'
                 ) : (
                   'Drag over crayon marks to erase them.'
                 )}
@@ -1017,7 +1005,7 @@ export function ColoringGallery({
             <div className="space-y-3 pt-3 border-t border-slate-100">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-emerald-800">
-                  Pick a celebratory Stamp Badge below, then tap anywhere on your picture to stamp it!
+                  Pick a stamp, then tap your picture.
                 </p>
                 {downloadStatus && (
                   <span className="text-xs font-semibold text-emerald-700">{downloadStatus}</span>
@@ -1101,8 +1089,7 @@ export function ColoringGallery({
               )}
             </div>
           )}
-        </div>
-      </div>
+        </aside>
 
       {/* Hidden SVG template bank for crisp high-res PNG stamp compositing */}
       <div ref={stampBankRef} className="hidden" aria-hidden="true">
@@ -1235,8 +1222,8 @@ export function ColoringGallery({
         </div>
       </div>
 
-      {/* Gallery Grid of All 8 Coloring Sheets (hidden on print) */}
-      <section className="no-print space-y-5">
+      </div>
+      <section className="no-print space-y-5 coloring-pages">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-bold text-slate-900">
@@ -1250,7 +1237,7 @@ export function ColoringGallery({
           <div
             role="tablist"
             aria-label="Filter coloring pages by Testament"
-            className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-start sm:self-auto"
+            className="craft-filters"
           >
             {(['All', 'Old Testament', 'New Testament'] as FilterOption[]).map((tab) => {
               const active = filter === tab;
@@ -1274,17 +1261,18 @@ export function ColoringGallery({
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-4">
           {visibleStories.map((story) => {
             const active = story.id === selectedStory.id;
             const info = gallerySummary.map[story.id];
             const savedFills = info?.fills ?? {};
             const hasSavedColors =
-              Object.keys(savedFills).length > 0 || (info?.stampCount ?? 0) > 0;
+              Object.keys(savedFills).length > 0 || (info?.strokeCount ?? 0) > 0 || (info?.stampCount ?? 0) > 0;
             return (
               <button
                 key={story.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => handleSelectStory(story.id)}
                 className={`group rounded-2xl border-2 overflow-hidden bg-white text-left transition-all cursor-pointer ${
                   active
@@ -1300,7 +1288,7 @@ export function ColoringGallery({
                     className="w-full h-full"
                   />
                 </div>
-                <div className="p-3.5 flex items-center justify-between gap-2">
+                <div className="p-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <p className="text-[11px] font-semibold text-slate-500">
                       {story.reference}

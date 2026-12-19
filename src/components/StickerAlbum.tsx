@@ -25,7 +25,12 @@ import {
   StickerPlacement,
   StickerSize,
 } from '../types/bible';
-import { AlbumSceneBackdrop, StickerArt } from './StickerArt';
+import { StickerArt } from './StickerArt';
+import garden from '../assets/album/garden.webp';
+import ocean from '../assets/album/ocean.webp';
+import starry from '../assets/album/starry.webp';
+
+const landscapes = { garden, ocean, starry };
 
 interface StickerAlbumProps {
   family: FamilyState;
@@ -199,26 +204,9 @@ export function StickerAlbum({
   const currentSceneMeta = ALBUM_SCENES.find((s) => s.id === sceneId) ?? ALBUM_SCENES[0];
 
   return (
-    <section className="space-y-6">
-      {/* Header & Scene Page Selector */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-amber-700 mb-1">
-            {unlockedIds.size} of {STICKER_CATALOG.length} stickers unlocked
-          </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-            Digital Sticker Album
-          </h2>
-          <p className="text-slate-600 text-sm sm:text-base mt-1">
-            Tap any unlocked sticker to add it to the scene, then drag it anywhere you like!
-          </p>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Sticker album pages"
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl self-start md:self-auto"
-        >
+    <section className="craft-layout">
+      <div className="craft-paper album-page">
+        <div role="tablist" aria-label="Sticker album pages" className="scene-tabs">
           {ALBUM_SCENES.map((sc) => {
             const active = sc.id === sceneId;
             return (
@@ -231,40 +219,20 @@ export function StickerAlbum({
                   setSceneId(sc.id);
                   setSelectedPlacementId(null);
                 }}
-                className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px] ${
-                  active ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                }`}
               >
+                <img src={landscapes[sc.id]} alt="" />
                 {sc.label}
               </button>
             );
           })}
         </div>
-      </div>
-
-      {/* Interactive Album Canvas */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div
           ref={canvasRef}
           onClick={() => setSelectedPlacementId(null)}
-          className="relative w-full aspect-[16/9] sm:aspect-[18/9] min-h-[260px] select-none touch-none overflow-hidden bg-sky-100"
+          className="relative w-full aspect-[16/9] sm:aspect-[18/9] min-h-[210px] rounded-xl isolate select-none overflow-hidden bg-sky-100"
         >
-          <AlbumSceneBackdrop sceneId={sceneId} />
-
-          {scenePlacements.length === 0 && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-              <div className="bg-white/85 backdrop-blur-xs border border-white rounded-2xl px-5 py-3 text-center shadow-sm">
-                <p className="font-display font-bold text-slate-900 text-base sm:text-lg">
-                  {currentSceneMeta.label} is ready!
-                </p>
-                <p className="text-xs sm:text-sm text-slate-600">
-                  {unlockedIds.size > 0
-                    ? 'Tap a sticker in the tray below to stick it right here.'
-                    : 'Finish a story, quiz, or weekly verse to earn your first sticker!'}
-                </p>
-              </div>
-            </div>
-          )}
+          <img src={landscapes[sceneId]} alt={currentSceneMeta.subtitle}
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
 
           {scenePlacements.map((p) => {
             const isDragging = dragState?.id === p.id;
@@ -281,8 +249,9 @@ export function StickerAlbum({
                 onPointerDown={(e) => handleStickerPointerDown(e, p)}
                 onPointerMove={(e) => handleStickerPointerMove(e, p)}
                 onPointerUp={(e) => handleStickerPointerUp(e, p)}
-                onClick={(e) => e.stopPropagation()}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform cursor-grab active:cursor-grabbing rounded-full focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                onPointerCancel={() => setDragState(null)}
+                onClick={(e) => { e.stopPropagation(); setSelectedPlacementId(p.id); }}
+                className={`absolute touch-none transition-transform cursor-grab active:cursor-grabbing rounded-full focus-visible:outline-2 focus-visible:outline-sky-600 ${
                   SIZE_PX[p.size]
                 } ${isSelected ? 'ring-3 ring-amber-400 ring-offset-2 ring-offset-transparent' : ''} ${
                   isDragging ? 'scale-110' : 'hover:scale-105'
@@ -291,7 +260,8 @@ export function StickerAlbum({
                   left: `${posX}%`,
                   top: `${posY}%`,
                   zIndex: isDragging ? 999 : p.z,
-                  transform: `translate(-50%, -50%) rotate(${p.rotate}deg)`,
+                  translate: '-50% -50%',
+                  transform: `rotate(${p.rotate}deg)`,
                 }}
               >
                 <StickerArt stickerId={p.stickerId} className="w-full h-full pointer-events-none" />
@@ -301,7 +271,7 @@ export function StickerAlbum({
         </div>
 
         {/* Canvas Toolbar (selected sticker controls + scene clear) */}
-        <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-3 min-h-12 flex flex-wrap items-center justify-between gap-3">
           {selectedPlacement ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-slate-700 mr-1">
@@ -369,7 +339,7 @@ export function StickerAlbum({
             </div>
           ) : (
             <p className="text-xs font-medium text-slate-500">
-              {currentSceneMeta.subtitle} · Drag any sticker to rearrange it
+              {!unlockedIds.size ? 'Read a story to earn your first sticker.' : scenePlacements.length ? 'Drag to move a sticker. Tap it to resize or turn it.' : 'Pick a sticker from the tray to add it here.'}
             </p>
           )}
 
@@ -390,24 +360,18 @@ export function StickerAlbum({
       </div>
 
       {/* Collectible Sticker Tray */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-xl font-bold text-slate-900">
-              Sticker Tray
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Tap an unlocked sticker to stick it on the page. Tap a locked sticker to earn it!
-            </p>
-          </div>
-
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-start sm:self-auto">
+      <div className="craft-paper sticker-tray">
+        <div>
+          <h2>Sticker tray</h2>
+          <p>Tap a sticker to add it or start its activity.</p>
+          <div className="craft-filters">
             {(['All', 'Stories', 'Quizzes', 'Verses'] as ('All' | StickerCategory)[]).map((cat) => {
               const active = trayFilter === cat;
               return (
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setTrayFilter(cat)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[34px] ${
                     active ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
@@ -420,8 +384,8 @@ export function StickerAlbum({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
-          {visibleCatalog.map((sticker) => {
+        <div className="sticker-grid">
+          {[...visibleCatalog].sort((a,b) => Number(unlockedIds.has(b.id)) - Number(unlockedIds.has(a.id))).map((sticker) => {
             const unlocked = unlockedIds.has(sticker.id);
             const usedCount = placedCountBySticker[sticker.id] ?? 0;
 
@@ -430,19 +394,19 @@ export function StickerAlbum({
                 key={sticker.id}
                 type="button"
                 onClick={() => handleAddStickerToScene(sticker)}
-                className={`p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center gap-2 ${
+                className={`p-2 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center gap-2 ${
                   unlocked
                     ? 'bg-amber-50/40 border-amber-200 hover:border-sky-400 hover:bg-sky-50/50 active:scale-95'
-                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                    : 'bg-[#fffafa] border-stone-200 hover:border-amber-400'
                 }`}
               >
                 <div className="relative w-16 h-16 flex items-center justify-center">
-                  <div className={unlocked ? 'animate-pop-in' : 'opacity-35 grayscale'}>
+                  <div className={unlocked ? 'animate-pop-in' : 'opacity-80'}>
                     <StickerArt stickerId={sticker.id} className="w-16 h-16" />
                   </div>
                   {!unlocked && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-7 h-7 rounded-full bg-slate-800/80 text-white flex items-center justify-center">
+                    <div className="absolute bottom-0 right-0 flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-full bg-slate-800/80 text-white flex items-center justify-center">
                         <Lock className="w-3.5 h-3.5" />
                       </div>
                     </div>
@@ -457,7 +421,7 @@ export function StickerAlbum({
                     {unlocked
                       ? usedCount > 0
                         ? `Placed ${usedCount}× · Add`
-                        : 'Tap to stick!'
+                        : 'Add sticker'
                       : sticker.unlockLabel}
                   </p>
                 </div>

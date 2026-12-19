@@ -1,0 +1,135 @@
+@media screen {
+  .creative {
+    --ink: var(--accent, #234f39);
+    --edge: #e4dac4;
+    max-width: 1320px;
+    margin: auto;
+    padding: 14px 24px 40px;
+    color: #304b3e;
+    font-family: "Sunbeam Nunito", sans-serif;
+  }
+  .creative h1, .creative h2 {
+    font: 700 25px/1.15 "Sunbeam Fraunces", Georgia, serif;
+    letter-spacing: -.5px;
+    color: var(--ink);
+  }
+  .creative h1 { font-size: clamp(28px, 3vw, 42px); margin-bottom: 5px }
+  .craft-heading, .craft-actions, .craft-actions > *, .scene-tabs button, .paint-options {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .craft-heading { margin-bottom: 16px; flex-wrap: wrap }
+  .craft-heading img { width: 110px; height: 96px; object-fit: contain; mix-blend-mode: multiply }
+  .craft-actions { margin-left: auto; font-weight: 800 }
+  .craft-actions > * {
+    background: #fffdf6;
+    border: 1px solid var(--edge);
+    padding: 11px 16px;
+    gap: 6px;
+    font-size: 14px;
+    border-radius: 15px;
+    color: var(--ink);
+  }
+  .craft-actions svg { width: 19px; height: 19px }
+  .craft-actions button:first-of-type {
+    background: var(--ink);
+    color: white;
+    box-shadow: 0 3px #17352d;
+    border-color: transparent;
+  }
+  .creative button:enabled { cursor: pointer }
+  .creative button:enabled:hover { filter: brightness(.96) }
+  .creative button:focus-visible { outline: 3px solid #b76d0e; outline-offset: 2px }
+  .craft-layout {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 375px;
+    align-items: start;
+    gap: 20px;
+    margin: 12px 0 28px;
+    scroll-margin-top: 90px;
+  }
+  .craft-paper, .creative .print-coloring-sheet {
+    background: #fffef9;
+    padding: 18px;
+    border: 1px solid var(--edge);
+    border-radius: 24px;
+    box-shadow: 0 4px 0 #73501a0d, 0 9px 24px #62451909;
+    min-width: 0;
+  }
+  .scene-tabs, .paint-modes, .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 8px;
+  }
+  .scene-tabs { margin-bottom: 14px }
+  .scene-tabs button, .paint-modes > button {
+    padding: 7px;
+    font-weight: 800;
+    justify-content: center;
+    border-radius: 14px;
+    color: #45574b;
+    background: #faf7ef;
+    border: 1px solid var(--edge);
+  }
+  .scene-tabs img { width: 55px; height: 35px; border-radius: 9px; object-fit: cover }
+  .scene-tabs [aria-selected=true], .paint-modes > [aria-pressed=true], .craft-filters :is([aria-pressed=true],[aria-selected=true]) {
+    color: white;
+    background: var(--ink);
+    border-color: transparent;
+  }
+  .album-page > div:last-child button { min-height: 40px }
+  .sticker-tray > div:first-child p { font-size: 14px; margin: 4px 0 12px }
+  .craft-filters { display: flex; background: #f4f1e7; padding: 4px; border-radius: 13px }
+  .craft-filters button { flex: 1; padding: 6px 10px; font-weight: 800 }
+  .sticker-grid { overflow-y: auto; max-height: min(33vw, 435px); padding: 4px; margin: 10px -4px 0; scrollbar-width: thin }
+  .sticker-grid > button { background: #fffaf0; border-color: #eadfca; min-width: 0; padding: 8px 4px }
+  .sticker-grid > button:hover { border-color: var(--ink) }
+  .paint-tools { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 16px }
+  .tool-controls { display: contents }
+  .paint-modes { grid-template-columns: 1fr 1fr }
+  .brush-sizes { grid-column: 1/-1 }
+  .paint-options { order: 1; flex-wrap: wrap; gap: 7px; border-top: 1px solid var(--edge); padding-top: 14px }
+  .paint-options button { flex: auto; justify-content: center; padding: 9px 8px }
+  .paint-tools [aria-label="Color palette"] { display: grid; grid-template-columns: repeat(6,1fr); width: 100%; justify-items: center; gap: 12px 4px; padding: 10px 0 }
+  .paint-tools [aria-label="Color palette"] button { width: 40px; height: 40px; box-shadow: inset 0 -3px 0 #0001 }
+  .paint-tools [aria-label="Color palette"] [aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px }
+  .creative .print-coloring-sheet { grid-column: 1; grid-row: 1 }
+  .print-coloring-sheet > div:first-child { border: none; padding: 0 }
+  .print-coloring-sheet .relative.overflow-hidden { border: 1px solid var(--edge) }
+  .coloring-pages .grid button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px #e7c36b66 }
+}
+@media screen and (max-width: 960px) {
+  .craft-layout { grid-template-columns: minmax(0,1fr); gap: 14px }
+  .paint-tools, .creative .print-coloring-sheet { grid-column: 1; grid-row: auto }
+  .paint-tools { gap: 9px }
+  .paint-tools h2 { display: none }
+  .paint-modes { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .paint-options { padding-top: 6px }
+  .paint-tools [aria-label="Color palette"] { grid-template-columns: repeat(12,1fr) }
+  .sticker-grid { grid-template-columns: repeat(5,minmax(0,1fr)); max-height: 340px }
+  .craft-actions { margin: 0 }
+  .scene-tabs button { font-size: 14px }
+}
+@media screen and (max-width: 680px) {
+  .creative { padding: 10px 10px 25px }
+  .craft-heading img { width: 65px; height: 64px }
+  .craft-heading { gap: 6px; margin-bottom: 12px }
+  .creative h1 { font-size: clamp(22px,6.6vw,29px) }
+  .creative h2 { font-size: 20px }
+  .craft-heading p { font-size: 12px }
+  .craft-actions { width: 100%; gap: 4px }
+  .craft-actions > * { flex: auto; font-size: 12px; justify-content: center; padding: 10px 3px; gap: 3px }
+  .craft-actions svg { width: 16px; height: 16px }
+  .craft-paper, .creative .print-coloring-sheet { padding: 10px; border-radius: 17px }
+  .scene-tabs, .paint-modes { gap: 4px }
+  .scene-tabs button, .paint-modes > button { padding: 5px 1px; gap: 4px; flex-direction: column; font-size: 11px; line-height: 1.2 }
+  .scene-tabs img { width: 90%; height: 32px }
+  .sticker-grid { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .craft-filters button { padding: 7px 4px; font-size: 11px }
+  .paint-tools [aria-label="Color palette"] { grid-template-columns: repeat(6,1fr); padding: 2px 0; gap: 10px 2px }
+  .paint-tools [aria-label="Color palette"] button { width: 34px; height: 34px }
+  .paint-options button { padding: 7px 3px; font-size: 11px; gap: 2px }
+  .paint-options { gap: 3px }
+  .paint-tools .min-w-\[82px\] { min-width: 0; width: 30%; padding: 3px }
+}
