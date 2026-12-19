@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Themes, type ThemeState } from './Themes';
+import { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   BookOpen,
@@ -37,6 +38,7 @@ import { AVATAR_COLORS, AVATAR_ICONS, ChildAvatar } from './ChildAvatar';
 import { PrintableAward } from './PrintableAward';
 
 interface ParentControlsProps {
+  theme: ThemeState;
   family: FamilyState;
   user: User | null;
   cloudStatus: 'local' | 'syncing' | 'synced' | 'error';
@@ -79,6 +81,7 @@ function formatHour(hour: number): string {
 }
 
 export function ParentControls({
+  theme,
   family,
   user,
   cloudStatus,
@@ -97,6 +100,8 @@ export function ParentControls({
   onResetTodayTime,
   onResetAllProgress,
 }: ParentControlsProps) {
+  const tabs = ['Overview', 'Child profiles', 'Screen time & PIN', 'My themes', 'Reading progress', 'Awards & family', 'Account'];
+  const [tab, show] = useState('Overview');
   const [unlocked, setUnlocked] = useState(false);
   const [pinEntry, setPinEntry] = useState('');
   const [pinError, setPinError] = useState('');
@@ -122,6 +127,13 @@ export function ParentControls({
   const [talkStoryId, setTalkStoryId] = useState<string>(BIBLE_STORIES[0].id);
 
   const activeChild = family.children.find((c) => c.id === family.activeChildId) ?? family.children[0];
+
+  useEffect(() => {
+    setChildName(activeChild.name);
+    setDailyLimit(activeChild.dailyLimitMinutes);
+    setNewPin('');
+    setConfirmResetAll(false);
+  }, [activeChild.id, activeChild.name, activeChild.dailyLimitMinutes]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,7 +270,7 @@ export function ParentControls({
     return (
       <div className="max-w-md mx-auto px-4 py-14 sm:py-20">
         <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center space-y-6">
-          <div className="w-14 h-14 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-sky-50 text-emerald-800 flex items-center justify-center mx-auto">
             <Lock className="w-7 h-7" />
           </div>
           <div className="space-y-2">
@@ -287,7 +299,7 @@ export function ParentControls({
             {pinError && <p className="text-sm text-orange-700">{pinError}</p>}
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-sky-600 text-white font-semibold text-sm hover:bg-sky-700 transition-colors cursor-pointer min-h-[46px]"
+              className="w-full py-3.5 rounded-xl bg-emerald-800 text-white font-semibold text-sm hover:bg-emerald-900 transition-colors cursor-pointer min-h-[46px]"
             >
               Unlock Parent Area
             </button>
@@ -306,7 +318,7 @@ export function ParentControls({
     const logged = family.sessions
       .filter((s) => s.dateKey === d.key)
       .reduce((acc, s) => acc + s.minutes, 0);
-    const total = d.key === todayKey ? Math.max(logged, family.todayMinutesUsed) : logged;
+    const total = d.key === todayKey ? family.todayMinutesUsed : logged;
     return { ...d, minutes: Math.round(total) };
   });
   const maxBar = Math.max(family.controls.dailyLimitMinutes, ...dailyTotals.map((d) => d.minutes), 10);
@@ -336,15 +348,70 @@ export function ParentControls({
     family.completedVerseIds
   ).size;
 
+  const weekChart = (
+    <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-display text-xl font-bold text-slate-900">
+            Last 7 Days Screen Time
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+            Daily limit: {family.controls.dailyLimitMinutes} min · Used today: {Math.round(family.todayMinutesUsed)} min
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void onResetTodayTime()}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          Reset Today
+        </button>
+      </div>
+      <div className="relative">
+        {/* Daily Limit Reference Line */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 border-t border-dashed border-orange-400 pointer-events-none"
+          style={{
+            bottom: `${Math.min(92, Math.max(12, Math.round((family.controls.dailyLimitMinutes / maxBar) * 100)))}%`,
+          }}
+        />
+        <div className="grid grid-cols-7 gap-2 items-end h-36 pt-4">
+          {dailyTotals.map((day) => {
+            const heightPct = Math.max(6, Math.round((day.minutes / maxBar) * 100));
+            const isToday = day.key === todayKey;
+            return (
+              <div key={day.key} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                  {day.minutes}m
+                </span>
+                <div className="w-full max-w-[34px] flex-1 flex items-end">
+                  <div
+                    className={`w-full rounded-t-lg transition-all duration-300 ${
+                      isToday ? 'bg-emerald-800' : 'bg-sky-200'
+                    }`}
+                    style={{ height: `${heightPct}%` }}
+                  />
+                </div>
+                <span className="text-xs font-medium text-slate-500">{day.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="portal max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-5">
+      <div className="portal-head no-print">
         <div>
           <h1 className="font-display text-3xl font-bold text-slate-900">
-            Parent Controls & Progress Report
+            Parent Portal
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Safe screen-time settings and detailed insights for {family.controls.childName}.
+            Managing reading and screen time for {family.controls.childName}.
           </p>
         </div>
 
@@ -354,7 +421,7 @@ export function ParentControls({
             onClick={handleExportCsv}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap"
           >
-            <Download className="w-4 h-4 text-sky-600" />
+            <Download className="w-4 h-4 text-emerald-800" />
             Export CSV
           </button>
           <button
@@ -367,7 +434,7 @@ export function ParentControls({
           </button>
           <button
             type="button"
-            onClick={() => setUnlocked(false)}
+            onClick={() => { show("Overview"); setUnlocked(false); }}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold hover:bg-slate-200 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap"
           >
             <Unlock className="w-4 h-4" />
@@ -376,15 +443,24 @@ export function ParentControls({
         </div>
       </div>
 
+      <nav className="portal-tabs no-print" aria-label="Parent tools">
+        {tabs.map(t => <button key={t} aria-pressed={t === tab} onClick={() => show(t)}>{t}</button>)}
+      </nav>
+
       {isDefaultPin(family.controls.parentPinHash) && (
         <a
-          href="#new-pin"
+          href="#new-pin" onClick={event => {
+            event.preventDefault();
+            show('Screen time & PIN');
+            requestAnimationFrame(() => document.getElementById('new-pin')?.focus());
+          }}
           className="block rounded-2xl border border-orange-200 bg-orange-50 p-5 text-sm text-orange-950 hover:bg-orange-100"
         >
-          <strong className="font-semibold">Please choose your own Parent PIN.</strong> The starting PIN 1234 is easy for children to guess. Set a new one under Settings below.
+          <strong className="font-semibold">Please choose your own Parent PIN.</strong> The starting PIN 1234 is easy for children to guess. Set a new one under Screen time & PIN.
         </a>
       )}
 
+      {tab === 'Overview' && <>
       {/* Live Automatic App Lock Status Banner */}
       <section
         className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
@@ -419,7 +495,71 @@ export function ParentControls({
           </button>
         )}
       </section>
+      </>}
 
+      {tab === 'Overview' && <>
+      {/* Report Summary KPI Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Progress report summary">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Completed Stories</p>
+            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+              {completedCount}/{BIBLE_STORIES.length}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-sky-50 text-emerald-800 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Avg Quiz Score</p>
+            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+              {avgQuizPct}%
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+            <Star className="w-5 h-5 fill-amber-400" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Total Stars</p>
+            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+              {family.totalStars}/{TOTAL_POSSIBLE_STARS}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Used Today</p>
+            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+              {Math.round(family.todayMinutesUsed)}/{family.controls.dailyLimitMinutes}m
+            </p>
+          </div>
+        </div>
+      </section>
+      </>}
+
+      {tab === 'Overview' && <div className="portal-overview">
+        {weekChart}
+        <div className="portal-preview">
+          <h2>{activeChild.name}’s theme</h2>
+          <button onClick={() => show('My themes')}><span style={{backgroundImage:'url('+theme.image+')'}} />{theme.name} · Change theme →</button>
+        </div>
+      </div>}
+      {tab === 'My themes' && <Themes key={theme.key} state={theme} parent />}
+
+      {tab === 'Child profiles' && <>
       {/* Sibling Child Profiles Manager */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -435,7 +575,7 @@ export function ParentControls({
             <button
               type="button"
               onClick={() => setAddingSibling(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors cursor-pointer min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 text-white text-sm font-semibold hover:bg-emerald-900 transition-colors cursor-pointer min-h-[40px]"
             >
               <Plus className="w-4 h-4" />
               Add Child
@@ -539,7 +679,7 @@ export function ParentControls({
                     onClick={() => setSiblingColor(c)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold border capitalize cursor-pointer ${
                       siblingColor === c
-                        ? 'bg-sky-600 text-white border-sky-600'
+                        ? 'bg-emerald-800 text-white border-sky-600'
                         : 'bg-white text-slate-600 border-slate-200'
                     }`}
                   >
@@ -585,62 +725,13 @@ export function ParentControls({
           </form>
         )}
       </section>
+      </>}
 
-      {/* Report Summary KPI Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Progress report summary">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Completed Stories</p>
-            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-              {completedCount}/{BIBLE_STORIES.length}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Avg Quiz Score</p>
-            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-              {avgQuizPct}%
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
-            <Star className="w-5 h-5 fill-amber-400" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Total Stars</p>
-            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-              {family.totalStars}/{TOTAL_POSSIBLE_STARS}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Used Today</p>
-            <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-              {Math.round(family.todayMinutesUsed)}/{family.controls.dailyLimitMinutes}m
-            </p>
-          </div>
-        </div>
-      </section>
-
+      {tab === 'Account' && <>
       {/* Cloud Sync Account Card */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-sky-50 text-emerald-800 flex items-center justify-center shrink-0">
             <Cloud className="w-5 h-5" />
           </div>
           <div>
@@ -675,19 +766,20 @@ export function ParentControls({
           <button
             type="button"
             onClick={() => void onSignIn()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors cursor-pointer whitespace-nowrap min-h-[42px]"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-800 text-white text-sm font-semibold hover:bg-emerald-900 transition-colors cursor-pointer whitespace-nowrap min-h-[42px]"
           >
             <ShieldCheck className="w-4 h-4" />
             Sign In with Google
           </button>
         )}
       </section>
+      </>}
 
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
+      {tab === 'Screen time & PIN' && <div className="portal-settings">
         {/* Controls Form */}
         <form
           onSubmit={(e) => void handleSave(e)}
-          className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-6"
+          className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6"
         >
           <h2 className="font-display text-xl font-bold text-slate-900">
             Screen Time & Access Schedule
@@ -906,7 +998,7 @@ export function ParentControls({
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="submit"
-              className="px-6 py-3 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors cursor-pointer min-h-[44px]"
+              className="px-6 py-3 rounded-xl bg-emerald-800 text-white text-sm font-semibold hover:bg-emerald-900 transition-colors cursor-pointer min-h-[44px]"
             >
               Save Settings
             </button>
@@ -918,9 +1010,10 @@ export function ParentControls({
             )}
           </div>
         </form>
+        {weekChart}
+      </div>}
 
-        {/* Charts Panel */}
-        <div className="lg:col-span-7 space-y-6">
+      {tab === 'Reading progress' && <>
           {/* Quiz Scores Bar Chart */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div>
@@ -963,64 +1056,9 @@ export function ParentControls({
               })}
             </div>
           </div>
+      </>}
 
-          {/* 7-Day Screen Time Chart */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="font-display text-xl font-bold text-slate-900">
-                  Last 7 Days Screen Time
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  Daily limit: {family.controls.dailyLimitMinutes} min · Used today: {Math.round(family.todayMinutesUsed)} min
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void onResetTodayTime()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset Today
-              </button>
-            </div>
-
-            <div className="relative">
-              {/* Daily Limit Reference Line */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 border-t border-dashed border-orange-400 pointer-events-none"
-                style={{
-                  bottom: `${Math.min(92, Math.max(12, Math.round((family.controls.dailyLimitMinutes / maxBar) * 100)))}%`,
-                }}
-              />
-              <div className="grid grid-cols-7 gap-2 items-end h-36 pt-4">
-                {dailyTotals.map((day) => {
-                  const heightPct = Math.max(6, Math.round((day.minutes / maxBar) * 100));
-                  const isToday = day.key === todayKey;
-                  return (
-                    <div key={day.key} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                      <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
-                        {day.minutes}m
-                      </span>
-                      <div className="w-full max-w-[34px] flex-1 flex items-end">
-                        <div
-                          className={`w-full rounded-t-lg transition-all duration-300 ${
-                            isToday ? 'bg-sky-600' : 'bg-sky-200'
-                          }`}
-                          style={{ height: `${heightPct}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-medium text-slate-500">{day.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      {tab === 'Reading progress' && <>
       {/* Full Story Breakdown Table */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1114,7 +1152,9 @@ export function ParentControls({
           </table>
         </div>
       </section>
+      </>}
 
+      {tab === 'Awards & family' && <>
       {/* Printable Star Award Certificate */}
       <PrintableAward family={family} />
 
@@ -1161,6 +1201,7 @@ export function ParentControls({
           );
         })()}
       </section>
+      </>}
     </div>
   );
 }
